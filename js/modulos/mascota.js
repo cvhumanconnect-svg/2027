@@ -1,0 +1,229 @@
+/* ==========================================================================
+   Mi mascota · Mascota virtual
+   Reglas de bienestar emocional:
+   - Nunca se enferma ni muere: cada necesidad baja despacio y nunca de 35.
+   - Si vuelves después de días sin entrar, te recibe con cariño y se
+     recupera en cuanto la cuidas.
+   - El cariño y el descanso son gratis; siempre hay un cuidado gratis al día.
+   - Crece con tu experiencia (XP), que nunca baja.
+   ========================================================================== */
+'use strict';
+(function () {
+  const u = R.u, ui = R.ui, ic = ui.ic, esc = u.esc, db = R.db, pts = R.pts;
+
+  const ESPECIES = {
+    gato: { n: 'Gatito', piel: '#EAD7BB', sombra: '#D9C09B', interior: '#F2C4C9' },
+    conejo: { n: 'Conejito', piel: '#FBF6F0', sombra: '#E9DED0', interior: '#F2C4C9' },
+    perro: { n: 'Perrito', piel: '#DDBB93', sombra: '#B98F64', interior: '#C99D73' },
+    oso: { n: 'Osito', piel: '#C9A27E', sombra: '#A98159', interior: '#E7C9A9' }
+  };
+  const NECESIDADES = { comida: 'Alimentación', agua: 'Agua', descanso: 'Descanso', carino: 'Cariño', juego: 'Juego', higiene: 'Higiene' };
+  /** Cuánto baja cada necesidad por día (sin bajar nunca de PISO). */
+  const BAJA_DIA = { comida: 28, agua: 32, descanso: 18, carino: 22, juego: 22, higiene: 14 };
+  const PISO = 35;
+  const CUIDADOS = {
+    alimentar: { n: 'Alimentar', d: 'Comida rica y nutritiva', costo: 6, efecto: { comida: 35 } },
+    agua: { n: 'Dar agua', d: 'Agua fresca', costo: 3, efecto: { agua: 40 } },
+    jugar: { n: 'Jugar', d: 'Un ratito de juego', costo: 5, efecto: { juego: 35, descanso: -5 } },
+    banar: { n: 'Bañar', d: 'Baño de burbujas', costo: 4, efecto: { higiene: 45 } },
+    carino: { n: 'Dar cariño', d: 'Gratis, siempre', costo: 0, efecto: { carino: 30 } },
+    dormir: { n: 'Siesta', d: 'Gratis: recupera energía', costo: 0, efecto: { descanso: 40 } }
+  };
+  /** Efectos de tus actividades sobre la mascota. */
+  const EFECTOS = {
+    prioridad: { juego: 10, carino: 10 }, tarea: { carino: 5 }, habito: { carino: 5 },
+    entreno: { juego: 15, descanso: 10 }, devocional: { carino: 15 }, comida: { comida: 15 },
+    finanzas: { carino: 10, comida: 5 }, ocio: { descanso: 25 }, journal: { carino: 8 }, revision: { carino: 10, juego: 10 }
+  };
+  const ACCESORIOS = [
+    { k: 'ninguno', n: 'Sin accesorio', nivel: 0 }, { k: 'lazo', n: 'Lazo de seda', nivel: 0 }, { k: 'flores', n: 'Corona de flores', nivel: 1 },
+    { k: 'bufanda', n: 'Bufanda tejida', nivel: 2 }, { k: 'gafas', n: 'Gafas de lectura', nivel: 3 }, { k: 'corona', n: 'Corona dorada', nivel: 4 }
+  ];
+  const ESCENAS = [
+    { k: 'habitacion', n: 'Habitación', nivel: 0 }, { k: 'jardin', n: 'Jardín', nivel: 1 }, { k: 'cafe', n: 'Cafetería', nivel: 2 },
+    { k: 'playa', n: 'Playa', nivel: 3 }, { k: 'noche', n: 'Noche estrellada', nivel: 4 }
+  ];
+  const ETAPAS = [{ n: 'Bebé', xp: 0, escala: .78 }, { n: 'Pequeña', xp: 150, escala: .85 }, { n: 'Joven', xp: 600, escala: .92 }, { n: 'Adulta', xp: 1500, escala: 1 }, { n: 'Radiante', xp: 3000, escala: 1 }];
+
+  const MS = R.mascota = { ESPECIES };
+  const m = () => db.estado.mascota;
+
+  MS.etapa = (xp = pts.xpTotal()) => { let e = ETAPAS[0]; ETAPAS.forEach(x => { if (xp >= x.xp) e = x; }); return e; };
+
+  /** Baja suave de las necesidades según el tiempo transcurrido. */
+  MS.aplicarTiempo = () => {
+    const p = m(); if (!p) return;
+    const horas = (Date.now() - new Date(p.actualizado)) / 36e5;
+    if (horas < 0.25) return;
+    p.ausente = horas >= 48;
+    Object.keys(BAJA_DIA).forEach(k => {
+      const actual = p.necesidades[k] ?? 80;
+      if (actual > PISO) p.necesidades[k] = Math.max(PISO, actual - BAJA_DIA[k] * horas / 24);
+    });
+    p.actualizado = new Date().toISOString(); db.guardar();
+  };
+  MS.cambiar = (efecto) => {
+    const p = m(); if (!p) return;
+    Object.entries(efecto).forEach(([k, v]) => { p.necesidades[k] = u.clamp((p.necesidades[k] ?? 60) + v, PISO, 100); });
+    p.ausente = false; p.actualizado = new Date().toISOString(); db.guardar();
+  };
+  MS.efecto = nombre => { if (EFECTOS[nombre]) MS.cambiar(EFECTOS[nombre]); if (nombre === 'devocional' && m()) { m().momentos = (m().momentos || 0) + 1; db.guardar(); } };
+
+  MS.estado = (p = m()) => {
+    const n = p.necesidades;
+    const felicidad = Math.round((n.carino + n.juego + n.comida + n.agua) / 4);
+    const energia = Math.round(n.descanso);
+    const alimentacion = Math.round((n.comida + n.agua) / 2);
+    const prom = (felicidad + energia + alimentacion + n.higiene) / 4;
+    let animo = 'Radiante', expresion = 'feliz';
+    if (p.ausente) { animo = 'Te extrañó'; expresion = 'extrana'; }
+    else if (energia < 50) { animo = 'Con sueñito'; expresion = 'cansada'; }
+    else if (prom >= 80) { animo = 'Radiante'; expresion = 'feliz'; }
+    else if (prom >= 65) { animo = 'Feliz'; expresion = 'contenta'; }
+    else if (prom >= 50) { animo = 'Tranquila'; expresion = 'contenta'; }
+    else { animo = 'Quiere mimos'; expresion = 'extrana'; }
+    return { felicidad, energia, alimentacion, higiene: Math.round(n.higiene), animo, expresion };
+  };
+
+  /* ---------- Dibujo de la mascota (SVG) ---------- */
+  MS.svg = (p, { tam = 200, especie = null, expresion = null, accesorio = null, mini = false } = {}) => {
+    const sp = ESPECIES[especie || p.especie] || ESPECIES.gato;
+    const tipo = especie || p.especie;
+    const ex = expresion || (p.necesidades ? MS.estado(p).expresion : 'feliz');
+    const acc = accesorio || p.accesorio || 'ninguno';
+    const orejas = {
+      gato: `<path d="M58 72 L66 26 L96 58 Z" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2" stroke-linejoin="round"/><path d="M142 72 L134 26 L104 58 Z" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2" stroke-linejoin="round"/><path d="M67 62 L70 38 L86 56 Z" fill="${sp.interior}"/><path d="M133 62 L130 38 L114 56 Z" fill="${sp.interior}"/>`,
+      conejo: `<ellipse cx="80" cy="36" rx="13" ry="36" transform="rotate(-10 80 36)" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/><ellipse cx="120" cy="36" rx="13" ry="36" transform="rotate(10 120 36)" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/><ellipse cx="80" cy="38" rx="6" ry="26" transform="rotate(-10 80 38)" fill="${sp.interior}"/><ellipse cx="120" cy="38" rx="6" ry="26" transform="rotate(10 120 38)" fill="${sp.interior}"/>`,
+      perro: `<ellipse cx="56" cy="92" rx="15" ry="30" transform="rotate(18 56 92)" fill="${sp.sombra}"/><ellipse cx="144" cy="92" rx="15" ry="30" transform="rotate(-18 144 92)" fill="${sp.sombra}"/>`,
+      oso: `<circle cx="64" cy="56" r="17" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/><circle cx="136" cy="56" r="17" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/><circle cx="64" cy="56" r="8" fill="${sp.interior}"/><circle cx="136" cy="56" r="8" fill="${sp.interior}"/>`
+    }[tipo] || '';
+    const ojos = {
+      feliz: '<path d="M78 92 q6 -8 12 0" stroke="#34332F" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M110 92 q6 -8 12 0" stroke="#34332F" stroke-width="3.2" fill="none" stroke-linecap="round"/>',
+      contenta: '<circle cx="84" cy="90" r="5.5" fill="#34332F"/><circle cx="116" cy="90" r="5.5" fill="#34332F"/><circle cx="86" cy="88" r="1.8" fill="#fff"/><circle cx="118" cy="88" r="1.8" fill="#fff"/>',
+      cansada: '<path d="M78 91 h12" stroke="#34332F" stroke-width="3.2" stroke-linecap="round"/><path d="M110 91 h12" stroke="#34332F" stroke-width="3.2" stroke-linecap="round"/>',
+      extrana: '<circle cx="84" cy="90" r="6.5" fill="#34332F"/><circle cx="116" cy="90" r="6.5" fill="#34332F"/><circle cx="86.5" cy="87.5" r="2.4" fill="#fff"/><circle cx="118.5" cy="87.5" r="2.4" fill="#fff"/>'
+    }[ex];
+    const boca = {
+      feliz: '<path d="M93 106 q7 8 14 0" stroke="#34332F" stroke-width="2.6" fill="#E89AA8" stroke-linecap="round"/>',
+      contenta: '<path d="M94 106 q6 5 12 0" stroke="#34332F" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+      cansada: '<ellipse cx="100" cy="108" rx="3.5" ry="2.5" fill="#34332F"/>',
+      extrana: '<path d="M95 109 q5 -4 10 0" stroke="#34332F" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+    }[ex];
+    const nariz = tipo === 'perro' || tipo === 'oso' ? '<ellipse cx="100" cy="100" rx="6" ry="4.5" fill="#34332F"/>' : '<path d="M96 98 h8 l-4 4.5 Z" fill="#E49AA8"/>';
+    const hocico = tipo === 'perro' || tipo === 'oso' ? `<ellipse cx="100" cy="104" rx="17" ry="12" fill="${tipo === 'oso' ? '#E8CFB2' : '#EED7BC'}"/>` : '';
+    const accesorios = {
+      ninguno: '',
+      lazo: '<g transform="translate(128 58) rotate(18)"><path d="M0 0 L-16 -10 L-16 10 Z" fill="#C98B9A"/><path d="M0 0 L16 -10 L16 10 Z" fill="#C98B9A"/><circle r="5" fill="#B0707F"/></g>',
+      flores: '<g>' + [62, 78, 94, 110, 126, 140].map((x, i) => `<circle cx="${x}" cy="${58 - Math.sin(i / 5 * Math.PI) * 10}" r="7" fill="${['#F2C4C9', '#DDD4C6', '#C8B6E2'][i % 3]}"/><circle cx="${x}" cy="${58 - Math.sin(i / 5 * Math.PI) * 10}" r="2.4" fill="#fff"/>`).join('') + '</g>',
+      bufanda: '<path d="M64 130 q36 16 72 0 v10 q-36 16 -72 0 Z" fill="#7A2E3A"/><rect x="118" y="136" width="13" height="26" rx="4" fill="#7A2E3A"/><path d="M70 136 q30 10 60 0" stroke="#DDD4C6" stroke-width="2" fill="none" stroke-dasharray="4 4"/>',
+      gafas: '<g fill="none" stroke="#34332F" stroke-width="2.4"><circle cx="84" cy="90" r="11"/><circle cx="116" cy="90" r="11"/><path d="M95 90 h10"/></g>',
+      corona: '<path d="M76 52 L80 30 L92 44 L100 26 L108 44 L120 30 L124 52 Z" fill="#DDD4C6" stroke="#A79B8C" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="40" r="3" fill="#C98B9A"/>'
+    }[acc] || '';
+    const zzz = ex === 'cansada' && !mini ? '' : '';
+    return `<svg viewBox="0 0 200 200" width="${tam}" height="${tam}" role="img" aria-label="${esc((p.nombre || sp.n) + ', ' + sp.n.toLowerCase())}">
+      <circle class="pet-aura" cx="100" cy="110" r="92" fill="#DDD4C6"/>
+      <ellipse cx="100" cy="188" rx="52" ry="7" fill="#34332F" opacity=".08"/>
+      <g class="pet-cuerpo">
+        ${tipo === 'conejo' || tipo === 'gato' ? '' : ''}
+        <ellipse cx="100" cy="150" rx="50" ry="38" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/>
+        <ellipse cx="100" cy="158" rx="28" ry="22" fill="#fff" opacity=".45"/>
+        <ellipse cx="74" cy="182" rx="14" ry="8" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/>
+        <ellipse cx="126" cy="182" rx="14" ry="8" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/>
+        ${orejas}
+        <circle cx="100" cy="94" r="46" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/>
+        ${hocico}
+        <circle cx="72" cy="106" r="7" fill="#F2A7B5" opacity=".45"/><circle cx="128" cy="106" r="7" fill="#F2A7B5" opacity=".45"/>
+        <g class="pet-ojos">${ojos}</g>${nariz}${boca}${accesorios}${zzz}
+      </g></svg>`;
+  };
+
+  function escenaSVG(k) {
+    const base = {
+      habitacion: '<rect width="400" height="250" fill="#F3EADF"/><rect y="170" width="400" height="80" fill="#E6D6C1"/><ellipse cx="200" cy="215" rx="140" ry="22" fill="#DCC6E8" opacity=".7"/><rect x="290" y="40" width="70" height="80" rx="6" fill="#fff" stroke="#DDD4C6" stroke-width="3"/><path d="M325 40v80M290 80h70" stroke="#DDD4C6" stroke-width="3"/><rect x="40" y="60" width="54" height="40" rx="3" fill="#DDD4C6" opacity=".6"/>',
+      jardin: '<rect width="400" height="250" fill="#EEF1E6"/><circle cx="330" cy="50" r="26" fill="#F6E2B8"/><path d="M0 180 Q100 140 200 175 T400 165 V250 H0Z" fill="#C9D6B9"/><path d="M0 205 Q120 180 240 205 T400 200 V250 H0Z" fill="#B3C59F"/>' + [40, 90, 300, 350, 150].map((x, i) => `<circle cx="${x}" cy="${215 + (i % 2) * 12}" r="6" fill="${['#F2C4C9', '#C8B6E2', '#fff'][i % 3]}"/>`).join(''),
+      cafe: '<rect width="400" height="250" fill="#EFE4D6"/><rect y="180" width="400" height="70" fill="#C9A882"/><rect x="40" y="30" width="120" height="100" rx="8" fill="#DCE7EE" stroke="#fff" stroke-width="6"/><rect x="250" y="120" width="110" height="60" rx="6" fill="#A79B8C"/><path d="M290 108h24v14a12 12 0 0 1-24 0Z" fill="#fff"/><path d="M314 112a6 6 0 0 1 0 10" stroke="#fff" stroke-width="3" fill="none"/>',
+      playa: '<rect width="400" height="250" fill="#E8F0F2"/><circle cx="80" cy="60" r="28" fill="#F6E2B8"/><rect y="140" width="400" height="40" fill="#B9D3DC"/><path d="M0 150 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/><path d="M0 175 Q200 160 400 178 V250 H0Z" fill="#EBD9BC"/>',
+      noche: '<rect width="400" height="250" fill="#2E1A4A"/><circle cx="320" cy="56" r="22" fill="#F3E6CF"/><circle cx="330" cy="50" r="20" fill="#2E1A4A"/>' + Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 97) % 400}" cy="${(i * 53) % 150}" r="${i % 3 ? 1.2 : 2}" fill="#F3E6CF" opacity=".8"/>`).join('') + '<path d="M0 190 Q200 170 400 192 V250 H0Z" fill="#3E275E"/>'
+    };
+    return `<svg class="escena" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${base[k] || base.habitacion}</svg>`;
+  }
+
+  function adopcion(el) {
+    const sel = est.especie;
+    el.innerHTML = ui.cabecera('Mi mascota', 'Elige a tu compañera de camino. Crecerá contigo a medida que avanzas, y nunca se enfermará por un mal día.', '', 'Mascota virtual')
+      + `<section class="tarjeta pila"><h3>¿A quién quieres adoptar?</h3>
+        <div class="especies">${Object.entries(ESPECIES).map(([k, s]) => `<button type="button" class="especie ${sel === k ? 'sel' : ''}" data-acc="especie" data-v="${k}" aria-pressed="${sel === k}">${MS.svg({ nombre: s.n, necesidades: null }, { tam: 130, especie: k, expresion: 'feliz' })}<b>${esc(s.n)}</b></button>`).join('')}</div>
+        <form id="form-adoptar" class="fila-form" style="max-width:520px"><input class="campo" id="nombre-mascota" placeholder="Su nombre" aria-label="Nombre de la mascota" required maxlength="24"><button class="btn btn-primario" type="submit">Adoptar</button></form>
+        <p class="nota">Puedes cambiar su nombre, accesorios y escenario cuando quieras.</p></section>`;
+  }
+
+  const est = { especie: 'gato', anim: '' };
+
+  R.mod.mascota = {
+    render(el) {
+      const p = m(); if (!p) return adopcion(el);
+      MS.aplicarTiempo();
+      const s = MS.estado(p); const etapa = MS.etapa(); const nv = pts.nivel(); const saldo = pts.saldo();
+      const edad = Math.max(0, u.diasEntre(u.iso(new Date(p.adoptada)), u.hoy()));
+      const gratisHoy = p.cuidadoGratis !== u.hoy();
+      const mensaje = p.ausente ? `${esc(p.nombre)} te extrañó y está feliz de verte. Un poco de cariño y vuelve a estar radiante.` :
+        s.expresion === 'cansada' ? `${esc(p.nombre)} tiene sueñito. Una siesta (gratis) le devuelve la energía.` :
+          s.felicidad >= 80 ? `${esc(p.nombre)} está feliz contigo. Cada paso que das la hace crecer.` : `${esc(p.nombre)} disfruta tu compañía. Cuidarla también es cuidarte.`;
+      el.innerHTML = ui.cabecera(p.nombre, `${esc(ESPECIES[p.especie].n)} · etapa <b>${esc(etapa.n)}</b> · ${edad} día(s) contigo · ánimo: <b>${esc(s.animo)}</b>`, ui.btn('Cambiar nombre', 'renombrar', { icono: 'editar' }), 'Mi mascota')
+        + `<div class="rejilla g2">
+          <section class="pila">
+            <div class="mascota-escena ${est.anim}" id="escena">${escenaSVG(p.escenario || 'habitacion')}
+              <div class="mascota-pet" style="width:${46 * etapa.escala}%">${MS.svg(p, { tam: 260 })}</div>
+              ${s.expresion === 'cansada' ? '<span class="zzz" aria-hidden="true">z z</span>' : ''}<div class="corazones" id="corazones"></div></div>
+            <div class="alerta info">${ic('corazon')}<span>${mensaje}</span></div>
+          </section>
+          <section class="pila">
+            <div class="tarjeta"><div class="tarjeta-cab"><h3>${ic('corazon')}Cómo está</h3><span class="chip">${u.num(saldo)} puntos para cuidarla</span></div>
+              <div class="necesidades">
+                ${[['Felicidad', s.felicidad], ['Energía', s.energia], ['Alimentación', s.alimentacion], ['Higiene', s.higiene]].map(([n, v]) => `<div class="necesidad"><span>${n}</span>${ui.barra(v, v < 50 ? 'champ' : '')}<b>${v}</b></div>`).join('')}
+              </div>
+              <details style="margin-top:10px"><summary class="nota" style="cursor:pointer">Ver todas sus necesidades</summary><div class="necesidades" style="margin-top:8px">${Object.entries(NECESIDADES).map(([k, n]) => `<div class="necesidad"><span>${n}</span>${ui.barra(Math.round(p.necesidades[k]))}<b>${Math.round(p.necesidades[k])}</b></div>`).join('')}</div></details>
+            </div>
+            <div class="tarjeta"><h3>Cuidados</h3>
+              <div class="cuidados">${Object.entries(CUIDADOS).map(([k, c]) => `<button type="button" class="cuidado" data-acc="cuidar" data-v="${k}"><b>${esc(c.n)}</b><span>${c.costo ? c.costo + ' puntos' : 'Gratis'} · ${esc(c.d)}</span></button>`).join('')}
+                ${(p.momentos || 0) > 0 ? `<button type="button" class="cuidado especial" data-acc="paz"><b>Momento de paz</b><span>${p.momentos} disponible(s) gracias a tu devocional</span></button>` : ''}
+                ${gratisHoy ? `<button type="button" class="cuidado" data-acc="gratis"><b>Cuidado del día</b><span>Gratis una vez al día: todo a 65 o más</span></button>` : ''}
+              </div>
+              <p class="ayuda" style="margin-top:10px">Ganas puntos completando tus prioridades, entrenando, registrando comidas saludables, con tu devocional, tus compromisos financieros y tus experiencias. Cada una le da además un regalito.</p></div>
+          </section></div>
+        <section class="seccion"><h2>Crecimiento</h2>
+          <div class="tarjeta pila"><div class="fila entre"><p><b>Etapa:</b> ${ETAPAS.map(e => e.n === etapa.n ? `<b style="color:var(--morado)">${e.n}</b>` : `<span class="nota">${e.n}</span>`).join(' → ')}</p><span class="nota">${u.num(nv.xp)} XP en total</span></div>
+          <h4>Accesorios</h4><div class="desbloqueos">${ACCESORIOS.map(a => { const ok = nv.idx >= a.nivel; return `<button type="button" class="desbloqueo ${(p.accesorio || 'ninguno') === a.k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="accesorio" data-v="${a.k}" ${ok ? '' : 'disabled'}><b>${esc(a.n)}</b><span>${ok ? ((p.accesorio || 'ninguno') === a.k ? 'Puesto' : 'Disponible') : 'Nivel ' + pts.niveles()[a.nivel].n}</span></button>`; }).join('')}</div>
+          <h4>Escenarios</h4><div class="desbloqueos">${ESCENAS.map(a => { const ok = nv.idx >= a.nivel; return `<button type="button" class="desbloqueo ${(p.escenario || 'habitacion') === a.k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="escena" data-v="${a.k}" ${ok ? '' : 'disabled'}><b>${esc(a.n)}</b><span>${ok ? ((p.escenario || 'habitacion') === a.k ? 'Actual' : 'Disponible') : 'Nivel ' + pts.niveles()[a.nivel].n}</span></button>`; }).join('')}</div>
+          </div></section>`;
+      est.anim = '';
+    },
+    despues(el) {
+      const f = el.querySelector('#form-adoptar');
+      if (f) f.addEventListener('submit', e => {
+        e.preventDefault(); const nombre = el.querySelector('#nombre-mascota').value.trim(); if (!nombre) return;
+        db.estado.mascota = { especie: est.especie, nombre, adoptada: new Date().toISOString(), actualizado: new Date().toISOString(), necesidades: { comida: 80, agua: 80, descanso: 85, carino: 85, juego: 75, higiene: 85 }, accesorio: 'lazo', escenario: 'habitacion', momentos: 0 };
+        db.guardar(); ui.toast(`¡Bienvenida, ${nombre}!`); R.app.refrescar();
+      });
+    },
+    acciones: {
+      especie: b => { est.especie = b.dataset.v; },
+      cuidar: b => {
+        const c = CUIDADOS[b.dataset.v]; const p = m();
+        if (c.costo && !pts.gastar(c.costo, `${c.n} a ${p.nombre}`)) { ui.toast(`Te faltan puntos para «${c.n}». El cariño, la siesta y el cuidado del día son gratis.`, 'aviso', 5000); return false; }
+        MS.cambiar(c.efecto); est.anim = 'salta'; corazones();
+      },
+      gratis: () => { const p = m(); Object.keys(p.necesidades).forEach(k => { p.necesidades[k] = Math.max(p.necesidades[k], 65); }); p.cuidadoGratis = u.hoy(); p.ausente = false; db.guardar(); est.anim = 'salta'; corazones(); },
+      paz: () => { const p = m(); p.momentos = Math.max(0, (p.momentos || 0) - 1); MS.cambiar({ carino: 20, descanso: 15 }); est.anim = 'paz'; ui.toast(`Un momento de calma con ${p.nombre}.`); },
+      accesorio: b => { m().accesorio = b.dataset.v; db.guardar(); },
+      escena: b => { m().escenario = b.dataset.v; db.guardar(); },
+      renombrar: async () => { const n = await ui.pedir('Cambiar nombre', { etiqueta: 'Nombre', valor: m().nombre }); if (n) { m().nombre = n; db.guardar(); } else return false; }
+    }
+  };
+  function corazones() {
+    setTimeout(() => {
+      const c = document.getElementById('corazones'); if (!c) return;
+      for (let i = 0; i < 5; i++) { const s = document.createElement('span'); s.className = 'corazon-flot'; s.style.left = (38 + Math.random() * 24) + '%'; s.style.animationDelay = (i * 0.15) + 's'; s.innerHTML = ic('corazon'); c.appendChild(s); }
+    }, 30);
+  }
+})();

@@ -92,13 +92,14 @@
     const [descDia] = clima.describir(d.codigoDia);
     const hace = new Date(d.obtenido);
     const fechaDato = `${u.fmtFecha(u.iso(hace), 'corta')}, ${hace.toLocaleTimeString('es-DO', { hour: 'numeric', minute: '2-digit' })}`;
-    return `<div class="clima">
+    // Tarjeta compacta (Angélica, 2026-12-29): termina en «sol» y sus horas; la fuente y la fecha del dato quedan al pasar el cursor.
+    return `<div class="clima" title="Dato de Open-Meteo · ${esc(fechaDato)}">
       <div class="clima-ahora"><span class="clima-ic">${ui.ic(icono)}</span><span class="clima-temp">${Math.round(d.temp)}°</span>
-      <div><p class="clima-desc">${esc(desc)}</p><p class="nota">${esc(d.ciudad || '')}</p></div></div>
+      <div><p class="clima-desc">${esc(desc)}</p><p class="nota"><button type="button" class="clima-ciudad" data-acc="clima-config" title="Cambiar ciudad">${esc(d.ciudad || 'Elegir ciudad')}</button></p></div></div>
       <div class="clima-dia">
         <p><b>Hoy:</b> ${esc(descDia)} · máx. ${Math.round(d.max)}° · mín. ${Math.round(d.min)}°${d.lluvia != null ? ` · lluvia ${d.lluvia} %` : ''}</p>
         <p class="nota">Sensación ${Math.round(d.sensacion)}° · humedad ${d.humedad} % · viento ${Math.round(d.viento)} km/h${d.amanecer ? ` · sol ${esc(d.amanecer)}–${esc(d.atardecer)}` : ''}</p>
-        <p class="nota fuente">${aviso ? `<b>${esc(aviso)}</b> ` : ''}${cargando ? 'Actualizando… ' : ''}Dato de Open-Meteo · ${esc(fechaDato)} · <button type="button" class="enlace" data-acc="clima-config">cambiar ciudad</button></p>
+        ${aviso ? `<p class="nota fuente"><b>${esc(aviso)}</b> (${esc(fechaDato)})</p>` : ''}
       </div></div>`;
   }
   function manualHTML(m, aviso = '') {

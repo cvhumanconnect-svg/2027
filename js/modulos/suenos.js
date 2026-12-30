@@ -38,7 +38,7 @@
   function acomodarMosaico(tab) {
     const W = tab.clientWidth; if (!W) return;
     const movil = W < 640, pad = movil ? 12 : 26, gap = movil ? 14 : 30; // aire para la acuarela y las ramitas
-    const cols = W < 500 ? 2 : W < 640 ? 3 : W < 900 ? 4 : W < 1150 ? 5 : 6; // fotos pequeñas (Angélica, 2026-12-28)
+    const cols = W < 420 ? 3 : W < 640 ? 4 : W < 900 ? 5 : W < 1150 ? 6 : 8; // fotos más pequeñas (Angélica, 2026-12-29)
     const cw = (W - pad * 2 - gap * (cols - 1)) / cols;
     const alturas = Array(cols).fill(pad);
     let fija = -1; // el primer sueño de un área va justo debajo de su nombre

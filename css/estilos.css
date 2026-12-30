@@ -3695,23 +3695,13 @@ body.al-visor-abierto { overflow: hidden; }
 .clima-hero .clima-ahora { gap: 10px; }
 .clima-hero p, .clima-hero .clima-dia p { font-size: 12.5px; }
 .clima-hero .clima-vacio > .ic { width: 22px; height: 22px; }
-.hero .diseno-abanico .abanico { height: 190px; }
-.hero .diseno-abanico .abanico-foto { width: 112px; margin-left: -56px; padding: 6px 6px 0; }
-.hero .diseno-abanico .abanico-foto figcaption { font-size: 12px; min-height: 22px; }
 @media (max-width: 760px) {
   .saludo-mascota svg { width: 78px; height: 78px; }
   .saludo-globo { font-size: 12px; left: -10px; top: -10px; }
-  .hero .diseno-abanico .abanico { height: 160px; }
-  .hero .diseno-abanico .abanico-foto { width: 96px; margin-left: -48px; }
 }
-.hero .diseno-abanico .abanico { height: 170px; }
-.hero .diseno-abanico .abanico-foto { width: 100px; margin-left: -50px; }
-.hero .fotos-seccion.diseno-abanico { max-width: 300px; }
 .clima-hero .clima-vacio { gap: 8px 10px; }
 .clima-hero .clima-vacio .btn { padding: 6px 12px; font-size: 11px; }
 @media (max-width: 760px) {
-  .hero .diseno-abanico .abanico { height: 140px; }
-  .hero .diseno-abanico .abanico-foto { width: 82px; margin-left: -41px; padding: 5px 5px 0; }
-  .hero .diseno-abanico .abanico-foto figcaption { font-size: 10.5px; min-height: 18px; padding: 3px 0; }
   .hero .fotos-seccion.con-fotos { justify-self: center; }
 }
+.clima-hero .clima-ciudad { padding: 0; border: 0; background: none; font: inherit; color: var(--gris); text-decoration: underline; text-decoration-color: var(--linea); cursor: pointer; }

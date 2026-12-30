@@ -147,25 +147,25 @@
     // Cada sección con fotos lleva un pequeño collage en la cabecera
     if (!caja && app.clave in FOTOS_AREA) {
       const cab = vista.querySelector('.cab-vista');
-      if (cab) { caja = document.createElement('div'); caja.className = 'collage collage-cab'; caja.dataset.collage = app.clave; cab.appendChild(caja); cab.classList.add('con-collage'); }
+      if (cab) { caja = document.createElement('div'); caja.className = 'fotos-area'; caja.dataset.collage = app.clave; cab.appendChild(caja); cab.classList.add('con-collage'); }
     }
     if (!caja) return;
     const cats = FOTOS_AREA[app.clave] || null;
     const destino = cats ? cats[0] : 'Mi estilo de vida ideal';
     const nombre = cats ? cats.map(c => `«${c}»`).join(' o ') : 'tu Tablero de sueños';
     const fotos = fotosTablero(cats);
-    const n = caja.classList.contains('collage-grande') ? 4 : 3;
+    const n = 16;   // cuadrícula de 4 × 4 cuadritos
     const ini = fotos.length ? semillaDia(app.clave) % fotos.length : 0;
     const elegidas = [...Array(Math.min(n, fotos.length))].map((_, i) => fotos[(ini + i) % fotos.length]);
     const agregar = `<button type="button" class="collage-agregar" data-collage-subir title="Las fotos se guardan en tu Tablero de sueños con la categoría «${esc(destino)}»">${ic('foto')}Agregar fotos</button><input type="file" accept="image/*" multiple hidden data-collage-archivo>`;
-    const vacio = texto => `<div class="bloque-color"><span class="bloque-anio">2027</span><span class="bloque-texto">${texto}</span></div>${agregar}`;
+    const vacio = texto => `<p class="fotos-vacio">${texto}</p>${agregar}`;
     const preparar = () => {
       const bt = caja.querySelector('[data-collage-subir]'), inp = caja.querySelector('[data-collage-archivo]');
       if (bt) bt.onclick = () => inp.click();
       if (inp) inp.onchange = () => { const f = [...inp.files]; if (f.length) subirFotosArea(f, destino); };
     };
     if (!elegidas.length) { caja.innerHTML = vacio(`Aún no hay fotos de ${esc(nombre)}. Agrégalas aquí y se guardarán en tu Tablero de sueños.`); preparar(); return; }
-    caja.innerHTML = elegidas.map((s, i) => `<figure class="polaroid p${i + 1}" data-ver-cat="${esc(s.categoria || '')}" role="link" tabindex="0" title="Ver en tu Tablero de sueños"><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero de sueños')}">${s.titulo || s.frase ? `<figcaption>${esc(u.recorte(s.titulo || s.frase, 28))}</figcaption>` : ''}</figure>`).join('') + agregar;
+    caja.innerHTML = `<div class="fotos-rejilla">${elegidas.map(s => `<figure class="foto-cuadro" data-ver-cat="${esc(s.categoria || '')}" role="link" tabindex="0" title="${esc(s.titulo || s.frase || 'Ver en tu Tablero de sueños')}"><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero de sueños')}"></figure>`).join('')}</div>` + agregar;
     preparar();
     caja.querySelectorAll('[data-ver-cat]').forEach(f => {
       const ver = () => { if (R.suenos) R.suenos.resaltar(f.dataset.verCat); app.ir('suenos'); };
@@ -175,13 +175,9 @@
     // Si ninguna foto está en este aparato, se muestra el bloque de color
     setTimeout(() => {
       if (!caja.isConnected) return;
-      caja.querySelectorAll('.polaroid').forEach(f => { if (!f.querySelector('img.cargada')) f.remove(); });
-      if (!caja.querySelector('.polaroid')) { caja.innerHTML = vacio('Tus fotos aparecerán aquí cuando lleguen a este aparato.'); preparar(); }
+      caja.querySelectorAll('.foto-cuadro').forEach(f => { if (!f.querySelector('img.cargada')) f.remove(); });
+      if (!caja.querySelector('.foto-cuadro')) { caja.innerHTML = vacio('Tus fotos aparecerán aquí cuando lleguen a este aparato.'); preparar(); }
     }, 4000);
-    if (!reducir() && window.matchMedia('(hover: hover)').matches) {
-      caja.onmousemove = e => { const r = caja.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; caja.style.setProperty('--mx', (x * 10).toFixed(2) + 'px'); caja.style.setProperty('--my', (y * 10).toFixed(2) + 'px'); };
-      caja.onmouseleave = () => { caja.style.setProperty('--mx', '0px'); caja.style.setProperty('--my', '0px'); };
-    }
   }
 
   /* ---------- Aparición suave al desplazarse (solo al entrar a una sección) ---------- */

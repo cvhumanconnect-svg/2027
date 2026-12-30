@@ -3530,3 +3530,19 @@ body.al-visor-abierto { overflow: hidden; }
 .collage .bloque-color + .collage-agregar { right: 14px; bottom: 14px; }
 .collage-cab .bloque-color + .collage-agregar { right: 10px; bottom: 10px; }
 .collage .bloque-color { padding-bottom: 58px; }
+
+/* Fotos de cada área en cuadrícula 4 × 4 de cuadritos (pedido 2026-12-29: que no tape las letras) */
+.fotos-area { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 0; }
+.fotos-rejilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; max-width: 260px; }
+.foto-cuadro { margin: 0; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--crema-suave); cursor: pointer; }
+.foto-cuadro img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.foto-cuadro .foto, .foto-cuadro.sin-foto { display: none; }
+.foto-cuadro:focus-visible { outline: 2px solid var(--carbon); outline-offset: 2px; }
+.fotos-vacio { margin: 0; max-width: 260px; padding: 14px 16px; border: 1px dashed var(--linea); border-radius: 10px; font-size: 12.5px; line-height: 1.55; color: var(--gris); text-align: left; }
+.fotos-area .collage-agregar { position: static; box-shadow: none; }
+.cab-vista.con-collage .fotos-area { align-self: center; }
+@media (max-width: 760px) {
+  .fotos-area { align-items: flex-start; }
+  .fotos-rejilla { max-width: 220px; }
+}
+.fotos-area-inicio .fotos-rejilla { max-width: 320px; }

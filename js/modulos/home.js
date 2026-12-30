@@ -118,7 +118,7 @@
           ${a.identidad ? `<p class="identidad"><b>Quién soy en 2027</b>${esc(a.identidad)}</p>` : `<p class="nota" style="margin-top:12px"><a href="#ajustes">Escribe tu declaración de identidad 2027</a> para verla aquí cada día.</p>`}
           <div class="tarjeta clima-hero" id="clima-home" aria-live="polite"></div>
         </div>
-        <div class="collage collage-grande" data-collage="home"></div>
+        <div class="fotos-area fotos-area-inicio" data-collage="home"></div>
       </section>
 
       <section class="rejilla g3">

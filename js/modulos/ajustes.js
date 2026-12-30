@@ -134,10 +134,11 @@
       if (cajaFotos && R.nube && R.nube.fotosPendientes) R.nube.fotosPendientes().then(p => {
         const f = R.nube.fotos || {};
         const linea = (n, txt) => n ? `<li><b>${n}</b> ${txt}</li>` : '';
-        cajaFotos.innerHTML = p.total ? `<ul class="texto-legal">${linea(p.enCuenta, 'ya están en tu cuenta y se ven en todos tus aparatos.')}${linea(p.soloAqui, 'están solo en este aparato: todavía no se han enviado.')}${linea(p.enOtro, 'están en otro aparato y no han llegado a tu cuenta. Abre este link en el aparato donde las subiste para que se envíen.')}</ul>`
+        cajaFotos.innerHTML = p.total ? `<ul class="texto-legal">${linea(p.enCuenta, gh() ? 'ya están en tu GitHub y se ven en todos tus aparatos.' : 'ya están en tu cuenta y se ven en todos tus aparatos.')}${linea(p.soloAqui, 'están solo en este aparato: todavía no se han enviado.')}${linea(p.enOtro, gh() ? 'están en otro aparato y no han llegado a tu GitHub. Abre la app en el aparato donde las subiste para que se envíen.' : 'están en otro aparato y no han llegado a tu cuenta. Abre este link en el aparato donde las subiste para que se envíen.')}</ul>`
           + (f.enviando ? `<p class="nota">Enviando fotos… (${f.enviadas || 0} enviadas)</p>` : '')
           + (f.error ? `<div class="alerta" style="margin:8px 0">${ic('alerta')}<span>${u.esc ? u.esc(f.error) : f.error.replace(/[&<>"']/g, '')}</span></div>` : '')
           + (p.soloAqui && !f.enviando ? ui.btn('Enviar las fotos de este aparato', 'enviarFotos', { icono: 'subir' }) : '')
+          + (gh() && p.enOtro && !f.enviando ? `<p class="nota" style="margin-top:10px">Si esas fotos ya no van a llegar (por ejemplo, quedaron en la versión de Claude de otro aparato) y prefieres subirlas de nuevo, puedes limpiar las tarjetas que las esperan.</p>${ui.btn('Limpiar fotos perdidas', 'limpiarFotos', { clase: 'btn-texto', icono: 'borrar' })}` : '')
           : '<p class="nota">Todavía no tienes fotos en tus sueños ni actividades.</p>';
       });
       if (!est.espacio && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { est.espacio = { usado: e.usage || 0, cuota: e.quota || 0 }; if (R.app.clave === 'ajustes') R.app.refrescar(); }).catch(() => { est.espacio = { usado: 0, cuota: 0 }; });
@@ -187,6 +188,16 @@
       ghSalir: async () => {
         if (!await ui.confirmar('Este aparato dejará de sincronizar y se borrará la clave guardada aquí. Tus datos de este aparato y los de GitHub no se tocan.', { titulo: 'Desconectar este aparato', si: 'Desconectar' })) return false;
         R.nube.desconectar(); ui.toast('Este aparato ya no sincroniza.');
+      },
+      limpiarFotos: async () => {
+        const r = await R.nube.fotosPerdidas(false);
+        if (!r.tarjetasBorradas && !r.fotosQuitadas) { ui.toast('No hay fotos perdidas.', 'ok'); return; }
+        const partes = [];
+        if (r.tarjetasBorradas) partes.push(`se borran ${r.tarjetasBorradas} tarjeta(s) del tablero de sueños que solo tenían la foto, sin nada escrito`);
+        if (r.fotosQuitadas) partes.push(`se quita la foto perdida de ${r.fotosQuitadas} lugar(es) que sí tienen algo escrito o son actividades (el texto y las actividades se conservan)`);
+        if (!await ui.confirmar(`Esto hará lo siguiente: ${partes.join('; y ')}. Las fotos que ya están en tu GitHub no se tocan. Esto también se verá en tus otros aparatos.`, { titulo: 'Limpiar fotos perdidas', si: 'Limpiar' })) return false;
+        const h = await R.nube.fotosPerdidas(true);
+        ui.toast(`Listo: ${h.tarjetasBorradas} tarjeta(s) borrada(s) y ${h.fotosQuitadas} foto(s) perdida(s) quitada(s). Ya puedes subir tus fotos de nuevo.`, 'ok', 8000);
       },
       enviarFotos: async () => { if (R.nube && R.nube.enviarFotosYa) await R.nube.enviarFotosYa(); },
       exportar: async () => {

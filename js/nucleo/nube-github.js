@@ -374,6 +374,25 @@
     return pr;
   };
 
+  /** Fotos perdidas: las usa algún sueño o actividad, pero no están en este aparato ni en GitHub
+      (por ejemplo, las que quedaron solo en la versión de Claude de otro aparato).
+      Con aplicar=false solo cuenta. Sueño sin nada escrito → se borra la tarjeta; con texto → se quita solo la foto;
+      actividad → se quita la foto de su lista. Nada que esté en GitHub se toca. */
+  nube.fotosPerdidas = async (aplicar) => {
+    const locales = new Set(await R.img.clavesLocales());
+    const perdida = id => id && !locales.has(id) && !enGithub(id);
+    const vacio = s => !String(s.titulo || '').trim() && !String(s.frase || '').trim() && !String(s.descripcion || '').trim();
+    const r = { tarjetasBorradas: 0, fotosQuitadas: 0, actividades: 0 };
+    db.lista('suenos').filter(s => perdida(s.imagenId)).forEach(s => { if (vacio(s)) r.tarjetasBorradas++; else r.fotosQuitadas++; });
+    db.lista('actividades').forEach(a => { const n = (a.fotos || []).filter(perdida).length; if (n) { r.actividades++; r.fotosQuitadas += n; } });
+    if (!aplicar) return r;
+    const ids = new Set();
+    db.lista('suenos').filter(s => perdida(s.imagenId)).forEach(s => { ids.add(s.imagenId); if (vacio(s)) db.eliminar('suenos', s.id); else db.actualizar('suenos', s.id, { imagenId: null }); });
+    db.lista('actividades').forEach(a => { const f = a.fotos || []; if (f.some(perdida)) { f.filter(perdida).forEach(x => ids.add(x)); db.actualizar('actividades', a.id, { fotos: f.filter(x => !perdida(x)) }); } });
+    ids.forEach(id => { if (db.obtener('fotosNube', id)) db.eliminar('fotosNube', id); });
+    return r;
+  };
+
   /** Al eliminar una foto a propósito: también se borra de GitHub. */
   nube.borrarFoto = async id => {
     const p = enGithub(id); if (!p) return;

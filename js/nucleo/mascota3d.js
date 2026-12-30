@@ -107,6 +107,17 @@
       [-1.15, 1.15].forEach(x => g.add(caja(0.25, 0.75, 0.9, '#BB8FA6', x, 0.55, -2.45)));
       // Ovillo de estambre
       const ovillo = malla(new T.SphereGeometry(0.2, 24, 18), mat('#E07A8E', { roughness: 1 }), -1.2, 0.2, 0.9); g.add(ovillo); extras.ovillo = ovillo;
+      // Cortinas, lámpara de pie, cojines en el sofá y mesita con libros
+      [-3.45, -1.35].forEach(x => { const c = caja(0.42, 1.9, 0.08, '#F4B8C6', x, 3.0, -2.86); g.add(c); g.add(caja(0.46, 0.08, 0.1, '#E8C27A', x, 2.15, -2.82)); });
+      g.add(malla(new T.CylinderGeometry(0.03, 0.03, 2.4, 10), mat('#5A3C46'), 1.75, 2.6, -2.86)); g.add(caja(2.5, 0.05, 0.05, '#E8C27A', -2.4, 3.95, -2.85));
+      g.add(malla(new T.CylinderGeometry(0.22, 0.26, 0.06, 20), mat('#5A3C46'), -1.9, 0.03, -1.0)); g.add(malla(new T.CylinderGeometry(0.025, 0.025, 1.9, 10), mat('#5A3C46'), -1.9, 0.98, -1.0));
+      const pantalla = malla(new T.CylinderGeometry(0.22, 0.38, 0.42, 24, 1, true), mat('#FFF1DA', { emissive: '#FFD9A0', emissiveIntensity: 0.5, side: T.DoubleSide }), -1.9, 2.0, -1.0); g.add(pantalla);
+      [[-0.65, '#F7C97C'], [0.0, '#F4A7B9'], [0.65, '#B9D7C2']].forEach(([x, c]) => { const k = malla(new T.SphereGeometry(0.28, 20, 14), pielM(c), x, 0.92, -2.55); k.scale.set(1, 0.85, 0.45); g.add(k); });
+      g.add(malla(new T.CylinderGeometry(0.38, 0.38, 0.06, 28), mat('#E6C9A8'), 1.65, 0.62, -0.9)); g.add(malla(new T.CylinderGeometry(0.05, 0.05, 0.6, 10), mat('#C9A882'), 1.65, 0.31, -0.9));
+      [['#7A9CC6', 0.1], ['#E07A8E', 0.17], ['#8EBA6C', 0.24]].forEach(([c, y]) => g.add(caja(0.4, 0.07, 0.28, c, 1.62, 0.62 + y - 0.04, -0.9)));
+      const taza = malla(new T.CylinderGeometry(0.07, 0.06, 0.12, 16), mat('#FFFFFF'), 1.78, 0.92, -0.78); g.add(taza);
+      // Repisa con marquitos
+      g.add(caja(1.4, 0.06, 0.25, '#E6CBA6', 0.2, 2.55, -2.88)); [[-0.2, '#B9D7C2'], [0.35, '#F7C97C']].forEach(([x, c]) => { g.add(caja(0.32, 0.4, 0.04, '#FFFFFF', x, 2.8, -2.82)); g.add(caja(0.24, 0.3, 0.02, c, x, 2.8, -2.79)); });
       cuartos.sala = g;
     })();
     // Cocina
@@ -123,6 +134,17 @@
       plato(-0.95, '#E07A8E'); plato(0.95, '#9AC3DE');
       const comida = new T.Group(); for (let i = 0; i < 10; i++) comida.add(malla(new T.SphereGeometry(0.06, 10, 8), mat('#C98B57'), -0.95 + (Math.random() - 0.5) * 0.36, 0.17, 1.0 + (Math.random() - 0.5) * 0.36)); comida.visible = false; g.add(comida); extras.comida = comida;
       const agua = malla(new T.CylinderGeometry(0.27, 0.27, 0.02, 28), mat('#BFE3F5', { roughness: 0.1, transparent: true, opacity: 0.85 }), 0.95, 0.155, 1.0, false); g.add(agua); extras.agua = agua;
+      // Repisas con frascos, reloj, mesita con mantel y tetera
+      [[-0.6, 3.3], [-0.6, 2.7]].forEach(([x, y]) => g.add(caja(2.0, 0.06, 0.3, '#E6CBA6', x, y, -2.85)));
+      [[-1.4, 3.3, '#F4A7B9'], [-1.0, 3.3, '#F7CF4A'], [-0.6, 3.3, '#B9D7C2'], [-0.15, 3.3, '#F2B84B'], [-1.2, 2.7, '#D9B8EE'], [-0.7, 2.7, '#9AC3DE'], [-0.2, 2.7, '#F4A7B9']].forEach(([x, y, c]) => {
+        g.add(malla(new T.CylinderGeometry(0.11, 0.11, 0.28, 16), mat(c, { transparent: true, opacity: 0.85, roughness: 0.3 }), x, y + 0.17, -2.82)); g.add(malla(new T.CylinderGeometry(0.115, 0.115, 0.05, 16), mat('#FFFFFF'), x, y + 0.33, -2.82)); });
+      const reloj = malla(new T.CylinderGeometry(0.32, 0.32, 0.05, 32), mat('#FFFFFF'), 1.6, 3.4, -2.92); reloj.rotation.x = Math.PI / 2; g.add(reloj);
+      const aro = malla(new T.TorusGeometry(0.32, 0.04, 10, 32), mat('#E07A8E'), 1.6, 3.4, -2.9); g.add(aro); g.add(caja(0.03, 0.22, 0.02, '#4A3A3F', 1.6, 3.48, -2.88)); const aguja = caja(0.16, 0.03, 0.02, '#4A3A3F', 1.67, 3.4, -2.88); g.add(aguja);
+      g.add(malla(new T.CylinderGeometry(0.6, 0.6, 0.06, 32), mat('#FFFFFF'), 1.75, 0.85, 0.2)); const mantel = malla(new T.CylinderGeometry(0.68, 0.72, 0.18, 32, 1, true), mat('#F4B8C6', { side: T.DoubleSide }), 1.75, 0.74, 0.2); g.add(mantel);
+      g.add(malla(new T.CylinderGeometry(0.06, 0.06, 0.8, 10), mat('#C9A882'), 1.75, 0.4, 0.2));
+      const tetera = malla(new T.SphereGeometry(0.17, 20, 16), mat('#9AC3DE'), 1.7, 1.02, 0.2); tetera.scale.y = 0.85; g.add(tetera); g.add(malla(new T.SphereGeometry(0.04, 10, 8), mat('#FFFFFF'), 1.7, 1.18, 0.2));
+      const pico = malla(new T.CylinderGeometry(0.025, 0.04, 0.16, 10), mat('#9AC3DE'), 1.88, 1.04, 0.2); pico.rotation.z = -0.9; g.add(pico);
+      const tapete = malla(new T.CylinderGeometry(1.2, 1.2, 0.03, 40), mat('#F3E0C2', { roughness: 1 }), 0, 0.016, 0.55, false); tapete.scale.z = 0.55; g.add(tapete);
       cuartos.cocina = g;
     })();
     // Baño
@@ -136,6 +158,16 @@
       const pico = malla(new T.ConeGeometry(0.04, 0.1, 12), mat('#F08A3C'), 0.22, 0.13, 0); pico.rotation.z = -Math.PI / 2; pato.add(pico); pato.position.set(2.0, 0.88, -1.6); g.add(pato);
       g.add(caja(0.08, 1.4, 0.08, '#D9CBB8', -2.4, 2.2, -2.9)); const toalla = caja(0.9, 1.2, 0.05, '#F4A7B9', -2.4, 2.0, -2.85); g.add(toalla);
       const tapete = malla(new T.CylinderGeometry(1.4, 1.4, 0.03, 40), mat('#CFE7D6', { roughness: 1 }), 0, 0.016, 0.3, false); tapete.scale.z = 0.6; g.add(tapete);
+      // Lavamanos con espejo, vaso con cepillos, jabón y plantita
+      g.add(caja(1.1, 0.9, 0.6, '#FFFFFF', -1.3, 0.45, -2.6)); const lava = malla(new T.CylinderGeometry(0.4, 0.32, 0.14, 28), mat('#F2F6F8', { roughness: 0.3 }), -1.3, 0.97, -2.55); g.add(lava);
+      g.add(malla(new T.CylinderGeometry(0.03, 0.03, 0.25, 10), mat('#C9C1B6', { metalness: 0.6, roughness: 0.3 }), -1.3, 1.14, -2.8));
+      const espejo = malla(new T.CircleGeometry(0.55, 40), mat('#DCEEF6', { roughness: 0.05, metalness: 0.3, emissive: '#DCEEF6', emissiveIntensity: 0.25 }), -1.3, 2.25, -2.94, false); g.add(espejo);
+      const marco = malla(new T.TorusGeometry(0.55, 0.05, 12, 48), mat('#E8C27A'), -1.3, 2.25, -2.92); g.add(marco);
+      g.add(malla(new T.CylinderGeometry(0.08, 0.07, 0.2, 16), mat('#F4A7B9'), -1.7, 1.0, -2.55));
+      [['#9AC3DE', -0.05], ['#F7CF4A', 0.05]].forEach(([c, dx]) => { const cp = caja(0.025, 0.3, 0.025, c, -1.7 + dx, 1.17, -2.55); cp.rotation.z = dx * 3; g.add(cp); });
+      const jabon = caja(0.16, 0.07, 0.1, '#D9B8EE', -0.9, 0.94, -2.5); g.add(jabon);
+      g.add(malla(new T.CylinderGeometry(0.16, 0.13, 0.26, 16), mat('#FFFFFF'), 0.9, 0.13, -2.5)); g.add(malla(new T.SphereGeometry(0.2, 16, 12), mat('#8EBA6C'), 0.9, 0.42, -2.5));
+      [0, 1, 2].forEach(i => g.add(malla(new T.TorusGeometry(0.06 + i * 0.01, 0.015, 8, 20), mat('#FFFFFF', { transparent: true, opacity: 0.7 }), -0.8 + i * 0.5, 2.9 + (i % 2) * 0.3, -2.9)));
       cuartos.bano = g;
     })();
     // Cuarto
@@ -149,6 +181,18 @@
       g.add(caja(0.8, 0.9, 0.7, '#E6D3BE', 2.4, 0.45, -2.2));
       const lampara = malla(new T.ConeGeometry(0.35, 0.45, 24, 1, true), mat('#FFE9C7', { emissive: '#FFD9A0', emissiveIntensity: 0.6, side: T.DoubleSide }), 2.4, 1.45, -2.2); g.add(lampara); extras.lampara = lampara;
       g.add(malla(new T.CylinderGeometry(0.03, 0.03, 0.45, 8), mat('#C9A96E'), 2.4, 1.05, -2.2));
+      // Cobija, almohada, móvil de estrellas, alfombra redonda y libros
+      const cobija = malla(new T.CylinderGeometry(0.98, 0.98, 0.06, 40, 1, false, 0, Math.PI), pielM('#F4B8C6'), 0, 0.36, 0.3, false); cobija.scale.z = 0.8; cobija.rotation.y = Math.PI / 2; g.add(cobija);
+      const almohada = malla(new T.SphereGeometry(0.32, 20, 14), pielM('#FFFFFF'), 0, 0.32, -0.45); almohada.scale.set(1.3, 0.45, 0.7); g.add(almohada);
+      const movil = new T.Group(); movil.position.set(0, 3.9, 0.1); g.add(movil); extras.movil = movil;
+      movil.add(malla(new T.TorusGeometry(0.55, 0.02, 8, 40), mat('#E8C27A'), 0, 0, 0)); movil.children[0].rotation.x = Math.PI / 2;
+      movil.add(malla(new T.CylinderGeometry(0.01, 0.01, 0.8, 6), mat('#C9A96E'), 0, 0.4, 0));
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, x = Math.cos(a) * 0.55, z = Math.sin(a) * 0.55, l = 0.35 + (i % 2) * 0.2;
+        movil.add(malla(new T.CylinderGeometry(0.006, 0.006, l, 6), mat('#C9A96E'), x, -l / 2, z));
+        const e = i % 2 ? malla(new T.SphereGeometry(0.08, 14, 10), mat('#F3E6CF', { emissive: '#F3E6CF', emissiveIntensity: 0.4 }), x, -l - 0.06, z) : textoSprite('★', '#E8C27A', 90); if (!(i % 2)) { e.position.set(x, -l - 0.08, z); e.scale.set(0.3, 0.3, 1); } movil.add(e); }
+      const alfo = malla(new T.CylinderGeometry(1.7, 1.7, 0.02, 48), mat('#DCC7EE', { roughness: 1 }), 0, 0.012, 0.3, false); alfo.scale.z = 0.6; g.add(alfo);
+      [['#7A9CC6', 0], ['#F4A7B9', 0.08], ['#8EBA6C', 0.16]].forEach(([c, y]) => g.add(caja(0.42, 0.07, 0.3, c, 2.4, 0.94 + y, -2.0)));
+      const zapatitos = [-0.12, 0.12].map(dx => { const z = malla(new T.SphereGeometry(0.12, 14, 10), pielM('#F4A7B9'), 1.4 + dx, 0.06, 0.9); z.scale.set(0.7, 0.5, 1.2); g.add(z); return z; });
       cuartos.cuarto = g;
     })();
     // Jardín
@@ -163,6 +207,20 @@
       pelota.position.set(-1.4, 0.22, 0.9); g.add(pelota); extras.pelota = pelota;
       const mariposas = []; for (let i = 0; i < 3; i++) { const m = new T.Group(); [-1, 1].forEach(s => { const a = malla(new T.CircleGeometry(0.09, 16), mat(['#F4A7B9', '#D9B8EE', '#F7CF4A'][i], { side: T.DoubleSide }), 0.06 * s, 0, 0, false); a.userData.s = s; m.add(a); }); m.userData.f = i * 2; g.add(m); mariposas.push(m); }
       extras.mariposas = mariposas;
+      // Caminito de piedras, columpio, nubes, sol y casita de pájaros
+      [[0.3, 1.6], [-0.2, 2.1], [0.4, 2.6], [-0.4, -1.0], [0.1, -1.6], [-0.3, -2.2]].forEach(([x, z], i) => { const p = malla(new T.CylinderGeometry(0.24 + (i % 2) * 0.05, 0.26, 0.05, 14), mat('#E3DED4'), x, 0.025, z, false); g.add(p); });
+      const col = new T.Group(); col.position.set(2.0, 0, -1.2); g.add(col);
+      [-0.55, 0.55].forEach(x => { const pa = malla(new T.CylinderGeometry(0.05, 0.05, 2.1, 10), mat('#C9A882'), x, 1.0, 0); pa.rotation.z = x > 0 ? -0.1 : 0.1; col.add(pa); });
+      col.add(malla(new T.CylinderGeometry(0.05, 0.05, 1.3, 10), mat('#C9A882'), 0, 2.05, 0)); col.children[2].rotation.z = Math.PI / 2;
+      const asiento = new T.Group(); asiento.position.set(0, 2.0, 0); col.add(asiento); extras.columpio = asiento;
+      [-0.28, 0.28].forEach(x => asiento.add(malla(new T.CylinderGeometry(0.01, 0.01, 1.4, 6), mat('#8A7A6A'), x, -0.7, 0)));
+      asiento.add(caja(0.7, 0.06, 0.28, '#F4A7B9', 0, -1.4, 0));
+      const nube = (x, y, z, s) => { const n = new T.Group(); [[0, 0, 0.5], [0.45, -0.05, 0.38], [-0.45, -0.05, 0.38], [0.2, 0.25, 0.36]].forEach(([a, b, r]) => n.add(malla(new T.SphereGeometry(r, 18, 14), mat('#FFFFFF', { roughness: 1 }), a, b, 0, false))); n.position.set(x, y, z); n.scale.setScalar(s); g.add(n); return n; };
+      extras.nubes = [nube(-2.2, 4.4, -4, 0.9), nube(1.8, 5.0, -5, 1.1), nube(0.2, 5.6, -6, 0.8)];
+      g.add(malla(new T.SphereGeometry(0.55, 24, 18), mat('#FFE6A6', { emissive: '#FFD970', emissiveIntensity: 0.7 }), 2.6, 5.2, -6, false));
+      const cp = new T.Group(); cp.position.set(-2.1, 1.7, -2.2); g.add(cp); cp.add(caja(0.4, 0.4, 0.4, '#F4B8C6', 0, 0, 0)); const tec = malla(new T.ConeGeometry(0.36, 0.3, 4), mat('#B0485E'), 0, 0.35, 0); tec.rotation.y = Math.PI / 4; cp.add(tec);
+      const hueco = malla(new T.CircleGeometry(0.07, 16), mat('#4A3A3F'), 0, 0.02, 0.205, false); cp.add(hueco); cp.add(malla(new T.CylinderGeometry(0.04, 0.04, 1.6, 8), mat('#A57A55'), 0, -0.98, 0));
+      [[-1.6, 0.6], [1.5, 0.9], [-0.9, -1.3]].forEach(([x, z]) => { g.add(malla(new T.CylinderGeometry(0.012, 0.012, 0.35, 6), mat('#6E9B57'), x, 0.17, z)); g.add(malla(new T.SphereGeometry(0.09, 12, 10), mat('#F4A7B9'), x, 0.38, z)); g.add(malla(new T.SphereGeometry(0.035, 8, 6), mat('#F7CF4A'), x, 0.38, z + 0.07)); });
       cuartos.jardin = g;
     })();
     Object.values(cuartos).forEach(g => { g.visible = false; escena.add(g); });
@@ -361,6 +419,8 @@
       }
       if (cuarto === 'cocina') extras.agua.position.y = 0.155 + (accion === 'agua' ? Math.sin(t * 12) * 0.005 : 0);
       if (cuarto === 'cuarto') extras.lampara.material.emissiveIntensity = durmiendo > 0 ? 0.15 : 0.6;
+      if (cuarto === 'cuarto' && extras.movil) extras.movil.rotation.y = t * 0.3;
+      if (cuarto === 'jardin') { extras.columpio.rotation.x = Math.sin(t * 1.4) * 0.18; extras.nubes.forEach((n, i) => { n.position.x = ((n.userData.x0 ?? (n.userData.x0 = n.position.x)) + t * (0.08 + i * 0.03) + 4) % 8 - 4; }); }
       if (cuarto === 'jardin') extras.mariposas.forEach((m, i) => { const f = t * 0.5 + m.userData.f; m.position.set(Math.sin(f) * 2.6, 1.6 + Math.sin(f * 2.3) * 0.4, -1 + Math.cos(f) * 1.2); m.children.forEach(a => { a.rotation.y = a.userData.s * (0.4 + Math.abs(Math.sin(t * 14 + i)) * 1.1); }); });
       for (let i = efectos.length - 1; i >= 0; i--) {
         const h = efectos[i], u = h.userData; u.vida += dt; if (u.vida < u.retraso) continue; h.visible = true;

@@ -229,6 +229,6 @@
   function copiaRecordatorio() {
     const ult = db.ajustes().ultimaCopia; const dias = ult ? u.diasEntre(u.iso(new Date(ult)), u.hoy()) : null;
     if (dias !== null && dias < 14) return '';
-    return `<div class="alerta info seccion">${ic('copia')}<span>${ult ? `Tu última copia de seguridad fue hace ${dias} días.` : 'Todavía no has hecho una copia de seguridad.'}${R.nube && R.nube.listo ? ' Tus datos y fotos están en tu cuenta de Claude, pero una copia propia nunca sobra:' : ' Tus datos viven solo en este navegador:'} <a href="#ajustes">exporta una copia</a> de vez en cuando.</span></div>`;
+    return `<div class="alerta info seccion">${ic('copia')}<span>${ult ? `Tu última copia de seguridad fue hace ${dias} días.` : 'Todavía no has hecho una copia de seguridad.'}${R.nube && (R.nube.tipo === 'github' ? R.nube.conectado() : R.nube.listo) ? ` Tus datos y fotos están en ${R.nube.lugar || 'tu cuenta de Claude'}, pero una copia propia nunca sobra:` : ' Tus datos viven solo en este navegador:'} <a href="#ajustes">exporta una copia</a> de vez en cuando.</span></div>`;
   }
 })();

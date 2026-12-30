@@ -3515,3 +3515,8 @@ body.al-visor-abierto { overflow: hidden; }
 .fin-linea svg { width: 15px; height: 15px; }
 .fin-btn { align-self: flex-start; border: 1px dashed #C9A96E; background: #fff; border-radius: 999px; padding: 5px 11px; color: #7A2E3A; cursor: pointer; }
 .fin-btn:hover { background: #F7F5F0; }
+
+/* Ajustes · pasos para crear la clave de GitHub (versión instalable) */
+.aj-pasos { border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; background: var(--fondo-2, #EEEAE2); }
+.aj-pasos summary { cursor: pointer; font-weight: 600; }
+.aj-pasos ol { margin: 10px 0 2px 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }

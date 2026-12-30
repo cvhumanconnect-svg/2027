@@ -122,7 +122,7 @@
       <footer class="jr-pie"><button type="button" class="btn btn-primario" data-acc="guardar">${ic('check')}Guardar página</button>
         ${ya ? `<button type="button" class="btn btn-texto peligro" data-acc="eliminar">Eliminar esta página</button>` : ''}
         <span class="nota jr-estado" id="jr-estado">${hayCambios() ? 'Tienes cambios sin guardar.' : ya ? 'Página guardada.' : ''}</span>
-        <span class="nota">${R.nube && R.nube.listo ? 'Privado: solo se ve con tu cuenta, en tus aparatos.' : 'Privado: solo vive en este navegador.'}</span></footer>
+        <span class="nota">${R.nube && (R.nube.tipo === 'github' ? R.nube.conectado() : R.nube.listo) ? 'Privado: solo se ve con tu cuenta, en tus aparatos.' : 'Privado: solo vive en este navegador.'}</span></footer>
     </article>`;
   }
   function crecer(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }

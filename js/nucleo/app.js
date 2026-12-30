@@ -327,6 +327,7 @@
   /* ---------- Arranque ---------- */
   async function arrancar() {
     document.getElementById('abrir-menu').innerHTML = ic('menu');
+    document.getElementById('abrir-menu').onclick = abrirMenu;
     document.getElementById('buscador-ic').innerHTML = ic('buscar');
     document.getElementById('velo').onclick = cerrarMenu;
     prepararMas();

@@ -193,7 +193,81 @@
   const DICE = { carino: '¡Me encanta!', risa: '¡Jiji, cosquillas!', estornudo: '¡Achís!', alimentar: '¡Qué rico!', agua: '¡Glu, glu!', banar: '¡Burbujas!', dormir: 'Zzz…', jugar: '¡Otra vez!', gratis: '¡Gracias por cuidarme!', paz: 'Qué paz…' };
   const est = { especie: 'gato', anim: '', cuarto: 'sala', hacer: null };
   let tGlobo;
-  function decir(t) { const g = document.getElementById('casita-globo'); if (!g || !DICE[t]) return; g.textContent = DICE[t]; g.classList.add('si'); clearTimeout(tGlobo); tGlobo = setTimeout(() => g.classList.remove('si'), 1700); }
+  /** Burbujita (y, si quieres, su vocecita). t = clave de DICE o una frase. */
+  function decir(t, { hablar = false } = {}) {
+    const g = document.getElementById('casita-globo'), texto = DICE[t] || t; if (!g || !texto) return;
+    g.textContent = texto; g.classList.add('si'); clearTimeout(tGlobo); tGlobo = setTimeout(() => g.classList.remove('si'), Math.max(1700, 1200 + texto.length * 55));
+    if (hablar) vocecita(texto);
+  }
+  /* ---------- Lo que necesita y sus respuestas (salen de su estado real) ---------- */
+  const al = l => l[Math.floor(Math.random() * l.length)];
+  const PIDE = {
+    comida: { cuarto: 'cocina', f: ['Tengo hambre… ¿me das algo de comer?', 'Mi pancita hace ruidito… ¿vamos a la cocina?', 'Se me antoja algo rico. ¿Me das de comer?'] },
+    agua: { cuarto: 'cocina', f: ['Tengo sed… ¿me das agüita?', 'Un poquito de agua fresca, por favor.', 'Glu, glu… ¿me das agua?'] },
+    descanso: { cuarto: 'cuarto', f: ['Tengo sueñito… ¿me llevas al cuarto?', 'Se me cierran los ojitos… una siesta, por favor.', 'Estoy cansadita. ¿Dormimos un rato?'] },
+    carino: { cuarto: 'sala', f: ['¿Me das un abrazo?', 'Te extrañaba… ¿me das cariño?', 'Quiero mimos, por favor.'] },
+    juego: { cuarto: 'jardin', f: ['¿Jugamos un ratito?', '¡Tengo ganas de jugar con la pelota!', 'Me aburro un poquito… ¿jugamos?'] },
+    higiene: { cuarto: 'bano', f: ['Me siento sucita… ¿me bañas?', 'Un baño de burbujas me vendría bien.', '¿Vamos al baño? Quiero burbujas.'] }
+  };
+  /** Su necesidad más baja (si de verdad le falta algo). */
+  function queNecesita(p, umbral = 50) {
+    const n = p.necesidades || {}; let k = null, min = umbral;
+    Object.keys(PIDE).forEach(c => { if ((n[c] ?? 80) < min) { min = n[c]; k = c; } });
+    return k;
+  }
+  const PREGUNTAS = [['como', '¿Cómo estás?'], ['necesitas', '¿Qué necesitas?'], ['hambre', '¿Tienes hambre?'], ['sueno', '¿Tienes sueño?'], ['hacer', '¿Qué quieres hacer?'], ['quieres', '¿Me quieres?']];
+  function responder(q, p) {
+    const n = p.necesidades || {}, s = MS.estado(p), falta = queNecesita(p);
+    if (q === 'como') {
+      if (p.ausente) return al(['¡Te extrañé mucho!', 'Qué bueno que volviste. Te estaba esperando.']);
+      if (s.animo === 'Radiante') return al(['¡Súper feliz! Gracias por cuidarme.', '¡Muy bien! Hoy es un día bonito.', 'Feliz, feliz. ¿Y tú cómo estás?']);
+      if (s.animo === 'Con sueñito') return al(['Bien, pero con mucho sueñito…', 'Un poquito cansada, la verdad.']);
+      if (falta) return 'Bien… aunque ' + PIDE[falta].f[0].charAt(0).toLowerCase() + PIDE[falta].f[0].slice(1);
+      return al(['Contenta de estar contigo.', 'Tranquila y feliz.', 'Bien. Me gusta cuando vienes a verme.']);
+    }
+    if (q === 'necesitas') return falta ? al(PIDE[falta].f) : al(['Nada, ya tengo todo. Solo quiero estar contigo.', 'Estoy perfecta. Gracias por cuidarme tanto.']);
+    if (q === 'hambre') {
+      const c = Math.min(n.comida ?? 80, n.agua ?? 80);
+      if (c < 50) return al((n.comida ?? 80) <= (n.agua ?? 80) ? PIDE.comida.f : PIDE.agua.f);
+      if (c < 75) return al(['Un poquito, pero puedo esperar.', 'Algo de hambre… un bocadito no me caería mal.']);
+      return al(['No, gracias. Estoy llenita.', '¡Ya comí! Mi pancita está feliz.']);
+    }
+    if (q === 'sueno') {
+      const d = n.descanso ?? 80;
+      if (d < 50) return al(PIDE.descanso.f);
+      if (d < 75) return al(['Un poquito… ¿me llevas al cuarto?', 'Algo de sueño, pero todavía puedo jugar.']);
+      return al(['¡No! Tengo mucha energía.', 'Para nada. ¡Estoy despiertísima!']);
+    }
+    if (q === 'hacer') {
+      if ((n.descanso ?? 80) < 50) return al(PIDE.descanso.f);
+      if ((n.juego ?? 80) < 75) return al(['¡Jugar con la pelota en el jardín!', '¿Jugamos con el ovillo en la sala?']);
+      if ((n.higiene ?? 80) < 70) return al(PIDE.higiene.f);
+      return al(['Quedarme aquí contigo.', 'Mirar por la ventana y acompañarte.', 'Probarme algo del ropero.']);
+    }
+    if (q === 'quieres') return al(['¡Muchísimo!', 'Te quiero hasta la luna.', '¡Claro que sí! Eres mi persona favorita.']);
+    return '';
+  }
+  /* ---------- Su vocecita: solo voces que trae el aparato y funcionan sin internet ---------- */
+  const TONO_VOZ = { gato: 1.7, conejo: 1.9, perro: 1.5, oso: 1.3 };
+  function vozLocal() {
+    if (!('speechSynthesis' in window)) return null;
+    const vs = speechSynthesis.getVoices().filter(v => v.localService && /^es/i.test(v.lang));
+    return vs.find(v => /es-(DO|US|MX|419)/i.test(v.lang)) || vs[0] || null;
+  }
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => { });
+  function vocecita(texto) {
+    const p = m(); if (!p || p.vozApagada) return;
+    const v = vozLocal(); if (!v) { if (!vocecita.avisado) { vocecita.avisado = true; ui.toast('Este aparato no tiene una voz en español que funcione sin internet, así que te responde con la burbujita.', 'info', 6000); } return; }
+    try {
+      speechSynthesis.cancel();
+      const d = new SpeechSynthesisUtterance(texto.replace(/…/g, ', ')); d.voice = v; d.lang = v.lang; d.pitch = TONO_VOZ[p.especie] || 1.7; d.rate = 1.05;
+      d.onstart = () => { if (casa) casa.hablar(() => 0.35 + 0.35 * Math.abs(Math.sin(performance.now() / 90))); };
+      d.onend = d.onerror = () => { if (casa) casa.hablar(null); };
+      speechSynthesis.speak(d);
+    } catch (e) { if (casa) casa.hablar(null); }
+  }
+  let dijoAlEntrar = false;
+  window.addEventListener('hashchange', () => { dijoAlEntrar = false; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { } });
   /** Monta la casita en 3D (si el aparato puede); si no, queda el dibujo. */
   /* ---------- Háblale: repite tu voz con vocecita (todo en la memoria del aparato) ----------
      El audio vive solo mientras lo repite: no se guarda, no se envía, no se transcribe.
@@ -282,6 +356,7 @@
       casa = c;
       caja.classList.add('con-3d');
       if (est.hacer) { c.hacer(est.hacer); decir(est.hacer); est.hacer = null; }
+      else if (!dijoAlEntrar) { dijoAlEntrar = true; const falta = queNecesita(m()); if (falta) setTimeout(() => decir(al(PIDE[falta].f)), 900); }
     }).catch(() => { /* sin 3D: se queda el dibujo */ });
   }
 
@@ -308,6 +383,8 @@
             <div class="casita-cuartos" role="tablist" aria-label="Habitaciones de la casita">${Object.entries(CUARTOS).map(([k, c]) => `<button type="button" role="tab" class="casita-cuarto ${est.cuarto === k ? 'activo' : ''}" aria-selected="${est.cuarto === k}" data-acc="cuarto" data-v="${k}">${esc(c.n)}</button>`).join('')}</div>
             <button type="button" class="hablale" id="hablale" aria-describedby="hablale-ayuda">${ic('microfono')}<span>Mantén presionado para hablarle</span></button>
             <p class="nota" id="hablale-ayuda" style="margin-top:-6px;text-align:center">Te repite con vocecita. Tu voz no se guarda ni sale del aparato.</p>
+            <div class="preguntas" aria-label="Pregúntale algo">${PREGUNTAS.map(([k, t]) => `<button type="button" class="pregunta" data-acc="preguntar" data-v="${k}">${esc(t)}</button>`).join('')}</div>
+            <div class="fila entre voz-fila"><span class="nota">${'speechSynthesis' in window ? (p.vozApagada ? 'Responde solo con la burbujita.' : 'Responde con burbujita y vocecita (voz de tu aparato, sin internet).') : 'Este aparato no tiene voz: responde con la burbujita.'}</span>${'speechSynthesis' in window ? ui.btn(p.vozApagada ? 'Encender su voz' : 'Apagar su voz', 'voz', { clase: 'btn-texto' }) : ''}</div>
             <div class="casita-acciones">${CUARTOS[est.cuarto].cuidados.map(k => { const c = CUIDADOS[k]; return `<button type="button" class="casita-accion" data-acc="cuidar" data-v="${k}"><b>${esc(c.n)}</b><span>${c.costo ? c.costo + ' puntos' : 'Gratis'}</span></button>`; }).join('')}</div>
             <div class="alerta info">${ic('corazon')}<span>${mensaje}</span></div>
           </section>
@@ -365,6 +442,8 @@
       gratis: () => { const p = m(); Object.keys(p.necesidades).forEach(k => { p.necesidades[k] = Math.max(p.necesidades[k], 65); }); p.cuidadoGratis = u.hoy(); p.ausente = false; db.guardar(); est.anim = 'salta'; corazones(); est.hacer = 'gratis'; },
       paz: () => { const p = m(); p.momentos = Math.max(0, (p.momentos || 0) - 1); MS.cambiar({ carino: 20, descanso: 15 }); est.anim = 'paz'; est.hacer = 'paz'; ui.toast(`Un momento de calma con ${p.nombre}.`); },
       accesorio: b => { m().accesorio = b.dataset.v; db.guardar(); },
+      preguntar: b => { const p = m(); if (!p) return false; decir(responder(b.dataset.v, p), { hablar: true }); if (casa && b.dataset.v === 'quieres') casa.hacer('carino'); return false; },
+      voz: () => { const p = m(); p.vozApagada = !p.vozApagada; db.guardar(); try { speechSynthesis.cancel(); } catch (e) { } },
       ropa: b => {
         const p = m(), parte = b.dataset.parte, k = b.dataset.v, g = ROPERO[parte]; if (!g) return false;
         const op = g.op.find(o => o[0] === k); if (k !== 'ninguno' && (!op || pts.nivel().idx < op[2])) return false;

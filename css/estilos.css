@@ -3742,3 +3742,10 @@ body.al-visor-abierto { overflow: hidden; }
 .hablale.ocupado { opacity: .7; cursor: default; }
 @keyframes escuchar { 0%, 100% { box-shadow: 0 0 0 0 rgba(122,46,58,.35); } 50% { box-shadow: 0 0 0 10px rgba(122,46,58,0); } }
 @media (prefers-reduced-motion: reduce) { .hablale.escuchando { animation: none; } }
+
+/* Pregúntale (2026-12-29) */
+.preguntas { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.preguntas::-webkit-scrollbar { display: none; }
+.pregunta { flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--linea); background: var(--marfil); font: 500 12.5px/1.2 var(--f-texto); color: var(--carbon); cursor: pointer; white-space: nowrap; }
+.pregunta:active { background: #F1E6E2; }
+.voz-fila { gap: 8px; align-items: center; }

@@ -266,7 +266,10 @@
       const info = await d.json();
       if (!info.private) { ponerEstado('local'); return deshacer('El depósito ' + REPO + ' es público. Por tu privacidad, solo se sincroniza con un depósito privado.'); }
       const rem = await leerRemoto(null);
-      if (rem.existe) {
+      if (rem.existe && !reales(rem.estado)) {
+        // En GitHub solo hay una app en blanco: se toma como base para que ganen tus datos y ajustes de aquí.
+        guardarSync({ sha: rem.sha, etag: rem.etag, base: huellas(rem.estado), pendiente: true });
+      } else if (rem.existe) {
         let modo = 'github';
         if (reales(db.estado)) { modo = await elegirUnion(); if (!modo) { ponerEstado(anterior.token ? 'error' : 'local'); return deshacer('Conexión cancelada: no se cambió nada.'); } }
         const nuevo = modo === 'unir' ? unir(db.estado, rem.estado, null) : rem.estado;

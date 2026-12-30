@@ -247,27 +247,46 @@
     if (q === 'quieres') return al(['¡Muchísimo!', 'Te quiero hasta la luna.', '¡Claro que sí! Eres mi persona favorita.']);
     return '';
   }
-  /* ---------- Su vocecita: solo voces que trae el aparato y funcionan sin internet ---------- */
-  const TONO_VOZ = { gato: 1.7, conejo: 1.9, perro: 1.5, oso: 1.3 };
-  function vozLocal() {
-    if (!('speechSynthesis' in window)) return null;
-    const vs = speechSynthesis.getVoices().filter(v => v.localService && /^es/i.test(v.lang));
-    return vs.find(v => /es-(DO|US|MX|419)/i.test(v.lang)) || vs[0] || null;
-  }
-  if ('speechSynthesis' in window) speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => { });
+  /* ---------- Su vocecita: balbuceo tierno hecho en el aparato (sin palabras, sin internet) ----------
+     Un sonidito corto por sílaba de la frase; cada especie con su tono. */
+  const TONO_VOZ = { gato: 620, conejo: 760, perro: 520, oso: 380 };
   function vocecita(texto) {
     const p = m(); if (!p || p.vozApagada) return;
-    const v = vozLocal(); if (!v) { if (!vocecita.avisado) { vocecita.avisado = true; ui.toast('Este aparato no tiene una voz en español que funcione sin internet, así que te responde con la burbujita.', 'info', 6000); } return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
-      speechSynthesis.cancel();
-      const d = new SpeechSynthesisUtterance(texto.replace(/…/g, ', ')); d.voice = v; d.lang = v.lang; d.pitch = TONO_VOZ[p.especie] || 1.7; d.rate = 1.05;
-      d.onstart = () => { if (casa) casa.hablar(() => 0.35 + 0.35 * Math.abs(Math.sin(performance.now() / 90))); };
-      d.onend = d.onerror = () => { if (casa) casa.hablar(null); };
-      speechSynthesis.speak(d);
+      const ctx = voz.ctx = voz.ctx || new AC(); ctx.resume();
+      if (vocecita.salida) { try { vocecita.salida.disconnect(); } catch (e) { } }
+      const salida = vocecita.salida = ctx.createGain(); salida.gain.value = 0.22; salida.connect(ctx.destination);
+      const base = TONO_VOZ[p.especie] || 600, pregunta = /\?\s*$/.test(texto);
+      let t = ctx.currentTime + 0.05; const sil = [];
+      const trozos = texto.toLowerCase().split(/(\s+|[.,!¡?¿…]+)/).filter(Boolean);
+      trozos.forEach(tr => {
+        if (/^[.,!¡?¿…]+$/.test(tr)) { t += /[,]/.test(tr) ? 0.12 : 0.2; return; }
+        if (/^\s+$/.test(tr)) { t += 0.04; return; }
+        const n = Math.min(4, (tr.match(/[aeiouáéíóúü]+/g) || ['a']).length);
+        for (let k = 0; k < n; k++) {
+          const dur = 0.075 + Math.random() * 0.03, f = base * (0.88 + Math.random() * 0.3);
+          sil.push([t, t + dur, f]); t += dur + 0.025;
+        }
+      });
+      if (sil.length > 28) sil.length = 28;
+      sil.forEach(([a, b, f], idx) => {
+        const ultima = idx >= sil.length - 2, fin = pregunta && ultima ? f * 1.35 : (ultima ? f * 0.85 : f * 1.05);
+        const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), fl = ctx.createBiquadFilter();
+        o.type = 'triangle'; o2.type = 'sine'; fl.type = 'lowpass'; fl.frequency.value = 2600; fl.Q.value = 2;
+        o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(fin, b);
+        o2.frequency.setValueAtTime(f * 2, a); o2.frequency.exponentialRampToValueAtTime(fin * 2, b);
+        g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(1, a + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, b);
+        const g2 = ctx.createGain(); g2.gain.value = 0.25; o2.connect(g2); g2.connect(g);
+        o.connect(g); g.connect(fl); fl.connect(salida); o.start(a); o2.start(a); o.stop(b + 0.02); o2.stop(b + 0.02);
+      });
+      const final = sil.length ? sil[sil.length - 1][1] : ctx.currentTime;
+      if (casa) casa.hablar(() => { const ahora = ctx.currentTime; const s0 = sil.find(([a, b]) => ahora >= a && ahora <= b); return s0 ? 0.35 + 0.5 * Math.sin(Math.PI * (ahora - s0[0]) / (s0[1] - s0[0])) : 0; });
+      clearTimeout(vocecita.t); vocecita.t = setTimeout(() => { if (casa) casa.hablar(null); }, (final - ctx.currentTime) * 1000 + 150);
     } catch (e) { if (casa) casa.hablar(null); }
   }
   let dijoAlEntrar = false;
-  window.addEventListener('hashchange', () => { dijoAlEntrar = false; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { } });
+  window.addEventListener('hashchange', () => { dijoAlEntrar = false; if (vocecita.salida) { try { vocecita.salida.disconnect(); } catch (e) { } } });
   /** Monta la casita en 3D (si el aparato puede); si no, queda el dibujo. */
   /* ---------- Háblale: repite tu voz con vocecita (todo en la memoria del aparato) ----------
      El audio vive solo mientras lo repite: no se guarda, no se envía, no se transcribe.
@@ -384,7 +403,7 @@
             <button type="button" class="hablale" id="hablale" aria-describedby="hablale-ayuda">${ic('microfono')}<span>Mantén presionado para hablarle</span></button>
             <p class="nota" id="hablale-ayuda" style="margin-top:-6px;text-align:center">Te repite con vocecita. Tu voz no se guarda ni sale del aparato.</p>
             <div class="preguntas" aria-label="Pregúntale algo">${PREGUNTAS.map(([k, t]) => `<button type="button" class="pregunta" data-acc="preguntar" data-v="${k}">${esc(t)}</button>`).join('')}</div>
-            <div class="fila entre voz-fila"><span class="nota">${'speechSynthesis' in window ? (p.vozApagada ? 'Responde solo con la burbujita.' : 'Responde con burbujita y vocecita (voz de tu aparato, sin internet).') : 'Este aparato no tiene voz: responde con la burbujita.'}</span>${'speechSynthesis' in window ? ui.btn(p.vozApagada ? 'Encender su voz' : 'Apagar su voz', 'voz', { clase: 'btn-texto' }) : ''}</div>
+            <div class="fila entre voz-fila"><span class="nota">${p.vozApagada ? 'Responde solo con la burbujita.' : 'Responde con la burbujita y su balbuceo.'}</span>${ui.btn(p.vozApagada ? 'Encender su voz' : 'Apagar su voz', 'voz', { clase: 'btn-texto' })}</div>
             <div class="casita-acciones">${CUARTOS[est.cuarto].cuidados.map(k => { const c = CUIDADOS[k]; return `<button type="button" class="casita-accion" data-acc="cuidar" data-v="${k}"><b>${esc(c.n)}</b><span>${c.costo ? c.costo + ' puntos' : 'Gratis'}</span></button>`; }).join('')}</div>
             <div class="alerta info">${ic('corazon')}<span>${mensaje}</span></div>
           </section>
@@ -443,7 +462,7 @@
       paz: () => { const p = m(); p.momentos = Math.max(0, (p.momentos || 0) - 1); MS.cambiar({ carino: 20, descanso: 15 }); est.anim = 'paz'; est.hacer = 'paz'; ui.toast(`Un momento de calma con ${p.nombre}.`); },
       accesorio: b => { m().accesorio = b.dataset.v; db.guardar(); },
       preguntar: b => { const p = m(); if (!p) return false; decir(responder(b.dataset.v, p), { hablar: true }); if (casa && b.dataset.v === 'quieres') casa.hacer('carino'); return false; },
-      voz: () => { const p = m(); p.vozApagada = !p.vozApagada; db.guardar(); try { speechSynthesis.cancel(); } catch (e) { } },
+      voz: () => { const p = m(); p.vozApagada = !p.vozApagada; db.guardar(); if (vocecita.salida) { try { vocecita.salida.disconnect(); } catch (e) { } } },
       ropa: b => {
         const p = m(), parte = b.dataset.parte, k = b.dataset.v, g = ROPERO[parte]; if (!g) return false;
         const op = g.op.find(o => o[0] === k); if (k !== 'ninguno' && (!op || pts.nivel().idx < op[2])) return false;

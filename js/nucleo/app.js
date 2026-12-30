@@ -109,32 +109,74 @@
     app.animar = false;
   }
 
-  /* ---------- Collage de fotos (tus fotos del Tablero de sueños) ---------- */
+  /* ---------- Fotos de cada área (tus fotos del Tablero de sueños, por categoría) ---------- */
   const reducir = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function fotosTablero() { return R.db.lista('suenos').filter(s => s.imagenId).sort((a, b) => String(a.creado).localeCompare(String(b.creado))); }
+  /** Categorías del Tablero de sueños que muestra cada sección (la primera es la que reciben las fotos nuevas). */
+  const FOTOS_AREA = {
+    agenda: ['Mi estilo de vida ideal'], tareas: ['Mi estilo de vida ideal'],
+    devocional: ['Mi vida espiritual'], journal: ['Mi matrimonio y familia', 'Mi hogar'],
+    finanzas: ['Finanzas y libertad económica'], salud: ['Mi salud y cuerpo'],
+    habitos: ['Educación y crecimiento', 'Mi salud y cuerpo'], actividades: ['Viajes y experiencias', 'Mi matrimonio y familia'],
+    humanconnect: ['HumanConnect Consulting', 'Mi marca personal'],
+    home: null, metas: null, revisiones: null   // null = una mezcla de todas
+  };
+  app.fotosArea = FOTOS_AREA;
+  function fotosTablero(cats) {
+    return R.db.lista('suenos').filter(s => s.imagenId && (!cats || cats.includes(s.categoria)))
+      .sort((a, b) => String(a.creado).localeCompare(String(b.creado)));
+  }
+  /** Número que cambia cada día (así las fotos de cada sección rotan a diario). */
+  function semillaDia(clave) { let h = 0; for (const c of u.hoy() + clave) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+  /** Guarda fotos nuevas en el Tablero de sueños con la categoría de la sección. */
+  async function subirFotosArea(files, categoria) {
+    if (!R.db.lista('tableros').length) R.db.crear('tableros', { nombre: 'Mi vida 2027' });
+    const tab = R.db.lista('tableros')[0].id;
+    let n = R.db.lista('suenos').filter(s => s.tableroId === tab).length, ok = 0;
+    for (const f of files) {
+      try {
+        const r = await R.img.desdeArchivo(f); const id = await R.img.guardar(r.blob);
+        R.db.crear('suenos', { tableroId: tab, imagenId: id, titulo: '', frase: '', descripcion: '', categoria, metaId: '', x: 30 + (n * 70) % 620, y: 30 + Math.floor(n / 4) * 220 + (n % 4) * 20, w: 260, z: n + 1 });
+        n++; ok++;
+      } catch (err) { ui.toast(`${f.name}: ${err.message}`, 'error', 5000); }
+    }
+    if (ok) ui.toast(`${ok} foto(s) agregada(s) a «${categoria}» en tu Tablero de sueños.`);
+    app.refrescar();
+  }
   function collage() {
     let caja = vista.querySelector('[data-collage]');
-    // En las secciones de «visión» la cabecera lleva un pequeño collage
-    if (!caja && document.body.dataset.area === 'vision' && app.clave !== 'suenos') {
+    // Cada sección con fotos lleva un pequeño collage en la cabecera
+    if (!caja && app.clave in FOTOS_AREA) {
       const cab = vista.querySelector('.cab-vista');
       if (cab) { caja = document.createElement('div'); caja.className = 'collage collage-cab'; caja.dataset.collage = app.clave; cab.appendChild(caja); cab.classList.add('con-collage'); }
     }
     if (!caja) return;
-    const fotos = fotosTablero();
+    const cats = FOTOS_AREA[app.clave] || null;
+    const destino = cats ? cats[0] : 'Mi estilo de vida ideal';
+    const nombre = cats ? cats.map(c => `«${c}»`).join(' o ') : 'tu Tablero de sueños';
+    const fotos = fotosTablero(cats);
     const n = caja.classList.contains('collage-grande') ? 4 : 3;
-    const idx = MENU.findIndex(m => m[0] === app.clave);
-    const elegidas = fotos.length ? [...Array(Math.min(n, fotos.length))].map((_, i) => fotos[(idx * 3 + i) % fotos.length]) : [];
-    if (!elegidas.length) {
-      caja.innerHTML = `<div class="bloque-color"><span class="bloque-anio">2027</span><span class="bloque-texto">Sube fotos a tu <a href="#suenos">Tablero de sueños</a> y aparecerán aquí.</span></div>`;
-      return;
-    }
-    caja.innerHTML = elegidas.map((s, i) => `<figure class="polaroid p${i + 1}"><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero de sueños')}">${s.titulo || s.frase ? `<figcaption>${esc(u.recorte(s.titulo || s.frase, 28))}</figcaption>` : ''}</figure>`).join('');
+    const ini = fotos.length ? semillaDia(app.clave) % fotos.length : 0;
+    const elegidas = [...Array(Math.min(n, fotos.length))].map((_, i) => fotos[(ini + i) % fotos.length]);
+    const agregar = `<button type="button" class="collage-agregar" data-collage-subir title="Las fotos se guardan en tu Tablero de sueños con la categoría «${esc(destino)}»">${ic('foto')}Agregar fotos</button><input type="file" accept="image/*" multiple hidden data-collage-archivo>`;
+    const vacio = texto => `<div class="bloque-color"><span class="bloque-anio">2027</span><span class="bloque-texto">${texto}</span></div>${agregar}`;
+    const preparar = () => {
+      const bt = caja.querySelector('[data-collage-subir]'), inp = caja.querySelector('[data-collage-archivo]');
+      if (bt) bt.onclick = () => inp.click();
+      if (inp) inp.onchange = () => { const f = [...inp.files]; if (f.length) subirFotosArea(f, destino); };
+    };
+    if (!elegidas.length) { caja.innerHTML = vacio(`Aún no hay fotos de ${esc(nombre)}. Agrégalas aquí y se guardarán en tu Tablero de sueños.`); preparar(); return; }
+    caja.innerHTML = elegidas.map((s, i) => `<figure class="polaroid p${i + 1}" data-ver-cat="${esc(s.categoria || '')}" role="link" tabindex="0" title="Ver en tu Tablero de sueños"><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero de sueños')}">${s.titulo || s.frase ? `<figcaption>${esc(u.recorte(s.titulo || s.frase, 28))}</figcaption>` : ''}</figure>`).join('') + agregar;
+    preparar();
+    caja.querySelectorAll('[data-ver-cat]').forEach(f => {
+      const ver = () => { if (R.suenos) R.suenos.resaltar(f.dataset.verCat); app.ir('suenos'); };
+      f.onclick = ver; f.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ver(); } };
+    });
     R.img.pintar(caja);
     // Si ninguna foto está en este aparato, se muestra el bloque de color
     setTimeout(() => {
       if (!caja.isConnected) return;
       caja.querySelectorAll('.polaroid').forEach(f => { if (!f.querySelector('img.cargada')) f.remove(); });
-      if (!caja.querySelector('.polaroid')) caja.innerHTML = `<div class="bloque-color"><span class="bloque-anio">2027</span><span class="bloque-texto">Tus fotos aparecerán aquí cuando lleguen a este aparato.</span></div>`;
+      if (!caja.querySelector('.polaroid')) { caja.innerHTML = vacio('Tus fotos aparecerán aquí cuando lleguen a este aparato.'); preparar(); }
     }, 4000);
     if (!reducir() && window.matchMedia('(hover: hover)').matches) {
       caja.onmousemove = e => { const r = caja.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; caja.style.setProperty('--mx', (x * 10).toFixed(2) + 'px'); caja.style.setProperty('--my', (y * 10).toFixed(2) + 'px'); };

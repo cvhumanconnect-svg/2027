@@ -3520,3 +3520,13 @@ body.al-visor-abierto { overflow: hidden; }
 .aj-pasos { border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; background: var(--fondo-2, #EEEAE2); }
 .aj-pasos summary { cursor: pointer; font-weight: 600; }
 .aj-pasos ol { margin: 10px 0 2px 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+
+/* Fotos de cada área: botón «Agregar fotos» sobre el collage de la cabecera (2026-12-29) */
+.collage .polaroid[data-ver-cat] { cursor: pointer; }
+.collage-agregar { position: absolute; right: 4px; bottom: 0; z-index: 6; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid var(--linea); background: var(--blanco); color: var(--carbon); font: 600 12px/1 var(--f-texto); cursor: pointer; box-shadow: 0 6px 18px -12px rgba(52, 51, 47, .4); }
+.collage-agregar:hover { border-color: var(--carbon); }
+.collage-agregar svg { width: 14px; height: 14px; }
+.collage .bloque-color + .collage-agregar { right: 14px; bottom: 14px; }
+.collage-cab .bloque-color + .collage-agregar { right: 10px; bottom: 10px; }
+.collage .bloque-color { padding-bottom: 58px; }

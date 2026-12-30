@@ -563,6 +563,8 @@
       }).join('')}</tbody></table></div></section>`;
   }
 
+  /** Desde las fotos de otras secciones: abrir el tablero con esa categoría resaltada. */
+  R.suenos = { resaltar: c => { est.cat = Object.prototype.hasOwnProperty.call(CATS, c) ? c : ''; } };
   R.mod.suenos = {
     alRedimensionar: true,
     render(el) {

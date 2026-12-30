@@ -113,7 +113,7 @@
 
       el.innerHTML = `
       <section class="hero">
-        <div class="saludo"><p class="eyebrow">Mi centro de control · ${esc(u.fmtFecha(hoy, 'larga'))}</p><h1>${esc(saludo())},<br><em>${esc(a.nombre || 'querida')}</em></h1>
+        <div class="saludo"><p class="eyebrow">Mi centro de control · ${esc(u.fmtFecha(hoy, 'larga'))}</p><div class="saludo-fila"><h1>${esc(saludo())},<br><em>${esc(a.nombre || 'querida')}</em></h1>${mascota ? `<a href="#mascota" class="saludo-mascota" title="${esc(mascota.nombre)} te saluda"><span class="saludo-globo" aria-hidden="true">¡Hola!</span>${R.mascota.svg(mascota, { tam: 104, saludando: true })}</a>` : ''}</div>
           <p class="frase-dia">${esc(R.home.frase())}</p>
           ${a.identidad ? `<p class="identidad"><b>Quién soy en 2027</b>${esc(a.identidad)}</p>` : `<p class="nota" style="margin-top:12px"><a href="#ajustes">Escribe tu declaración de identidad 2027</a> para verla aquí cada día.</p>`}
           <div class="tarjeta clima-hero" id="clima-home" aria-live="polite"></div>

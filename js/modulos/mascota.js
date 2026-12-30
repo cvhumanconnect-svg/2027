@@ -86,7 +86,7 @@
   };
 
   /* ---------- Dibujo de la mascota (SVG) ---------- */
-  MS.svg = (p, { tam = 200, especie = null, expresion = null, accesorio = null, mini = false } = {}) => {
+  MS.svg = (p, { tam = 200, especie = null, expresion = null, accesorio = null, mini = false, saludando = false } = {}) => {
     const sp = ESPECIES[especie || p.especie] || ESPECIES.gato;
     const tipo = especie || p.especie;
     const ex = expresion || (p.necesidades ? MS.estado(p).expresion : 'feliz');
@@ -134,6 +134,7 @@
         ${hocico}
         <circle cx="72" cy="106" r="7" fill="#F2A7B5" opacity=".45"/><circle cx="128" cy="106" r="7" fill="#F2A7B5" opacity=".45"/>
         <g class="pet-ojos">${ojos}</g>${nariz}${boca}${accesorios}${zzz}
+        ${saludando ? `<g class="pet-patita"><ellipse cx="156" cy="112" rx="12" ry="20" transform="rotate(28 156 112)" fill="${sp.piel}" stroke="${sp.sombra}" stroke-width="2"/><path d="M158 96 q4 -3 8 0" stroke="${sp.sombra}" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>` : ''}
       </g></svg>`;
   };
 

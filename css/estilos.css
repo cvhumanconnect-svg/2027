@@ -3567,3 +3567,112 @@ body.al-visor-abierto { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .instax { animation: none; } }
 .fotos-area-inicio .cordel { max-width: 440px; }
 @media (max-width: 760px) { .cordel { max-width: 340px; } }
+
+/* ============ Fotos de cada sección v3 (2026-12-29): camarita con «+», tú eliges, un diseño por sección ============ */
+.fotos-seccion { position: relative; min-width: 0; }
+.fotos-seccion.sin-fotos { align-self: flex-start; margin-left: auto; }
+.fotos-seccion.con-fotos { justify-self: end; width: 100%; max-width: 380px; padding-top: 4px; }
+.camarita { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--linea); background: var(--blanco);
+  color: var(--gris); cursor: pointer; transition: color var(--t-rapida, .15s), border-color var(--t-rapida, .15s); }
+.camarita:hover, .camarita:focus-visible { color: var(--carbon); border-color: var(--carbon); }
+.camarita svg { width: 17px; height: 17px; }
+.con-fotos .camarita { position: absolute; right: -6px; bottom: -14px; z-index: 5; width: 30px; height: 30px; }
+.pieza { margin: 0; cursor: pointer; }
+.pieza img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--crema-suave); }
+.pieza .foto, .pieza.sin-foto { display: none; }
+.pieza:focus-visible { outline: 2px solid var(--carbon); outline-offset: 3px; }
+.home .fotos-seccion.sin-fotos, .hero .fotos-seccion.sin-fotos { align-self: start; justify-self: end; }
+
+/* Cordel con fotos instantáneas (Actividades) */
+.diseno-cordel .instax img { height: auto; aspect-ratio: 46 / 62; }
+
+/* Abanico de polaroids (Inicio, Revisiones) */
+.abanico { position: relative; height: 210px; }
+.abanico-foto { position: absolute; left: 50%; top: 10px; width: 132px; margin-left: -66px; background: #FFFDF8; padding: 8px 8px 0; border-radius: 3px;
+  transform-origin: 50% 120%; transform: rotate(calc(var(--i) * 13deg)) translateX(calc(var(--i) * 38px));
+  box-shadow: 0 12px 26px -16px rgba(52, 51, 47, .5); transition: transform var(--t-lenta); }
+.abanico-foto img { height: auto; aspect-ratio: 1; }
+.abanico-foto figcaption { min-height: 26px; padding: 5px 0; font-family: var(--f-titulo); font-style: italic; font-size: 13px; text-align: center; color: var(--carbon); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.abanico:hover .abanico-foto { transform: rotate(calc(var(--i) * 15deg)) translateX(calc(var(--i) * 44px)); }
+.abanico-foto:hover { z-index: 3; }
+.fotos-seccion.diseno-abanico { max-width: 420px; }
+.hero .diseno-abanico .abanico { height: 260px; }
+.hero .diseno-abanico .abanico-foto { width: 160px; margin-left: -80px; }
+
+/* Fotos pegadas con cinta washi (Agenda, Hábitos) */
+.cinta-fotos { display: flex; gap: 14px; justify-content: flex-end; padding-top: 10px; }
+.cinta-foto { position: relative; flex: 0 1 31%; aspect-ratio: 4 / 5; background: #FFFDF8; padding: 6px; transform: rotate(var(--giro)); box-shadow: 0 8px 18px -12px rgba(52, 51, 47, .45); }
+.washi { position: absolute; top: -9px; left: 50%; width: 54%; height: 16px; margin-left: -27%; opacity: .82; transform: rotate(-4deg); z-index: 2;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .35) 0 4px, transparent 4px 8px), var(--wc); }
+.washi.w0 { --wc: #B9827F; } .washi.w1 { --wc: #C9A96E; transform: rotate(5deg); } .washi.w2 { --wc: #6B7144; transform: rotate(-2deg); }
+
+/* Sellos postales (Mis tareas) */
+.sellos { position: relative; display: flex; gap: 10px; justify-content: flex-end; padding: 6px 4px 4px; }
+.sello { flex: 0 1 22%; aspect-ratio: 3 / 4; padding: 5px; background: #FFFDF8; transform: rotate(var(--giro));
+  -webkit-mask: radial-gradient(circle 3px at 3px 3px, transparent 98%, #000) -3px -3px / 8px 8px; mask: radial-gradient(circle 3px at 3px 3px, transparent 98%, #000) -3px -3px / 8px 8px;
+  filter: drop-shadow(0 4px 6px rgba(52, 51, 47, .22)); }
+.matasellos { position: absolute; right: 10%; top: 50%; transform: translateY(-50%) rotate(-14deg); width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid rgba(122, 46, 58, .55);
+  display: grid; place-items: center; font-family: var(--f-titulo); font-style: italic; font-size: 17px; color: rgba(122, 46, 58, .7); pointer-events: none; }
+
+/* Tira de película (Metas, HumanConnect) */
+.pelicula { display: flex; gap: 6px; padding: 16px 8px; background: #34332F; border-radius: 4px;
+  background-image: radial-gradient(circle at center, #F7F5F0 0 2.2px, transparent 2.6px), radial-gradient(circle at center, #F7F5F0 0 2.2px, transparent 2.6px);
+  background-size: 12px 12px, 12px 12px; background-repeat: repeat-x, repeat-x; background-position: 3px 4px, 3px calc(100% - 4px); transform: rotate(-1.5deg); }
+.cuadro-pelicula { flex: 1; aspect-ratio: 4 / 5; border-radius: 2px; overflow: hidden; filter: saturate(.85); transition: filter var(--t-lenta); }
+.cuadro-pelicula:hover { filter: none; }
+
+/* Ventanas en arco (Devocional) */
+.arcos { display: flex; gap: 10px; justify-content: flex-end; align-items: flex-end; }
+.arco { flex: 0 1 30%; aspect-ratio: 3 / 4.4; border-radius: 999px 999px 6px 6px; overflow: hidden; border: 4px solid #FFFDF8; box-shadow: 0 0 0 1px var(--linea); }
+.arco.alto { aspect-ratio: 3 / 5.2; }
+
+/* Álbum con esquineros (Diario) */
+.album { display: flex; gap: 14px; justify-content: flex-end; padding: 10px; background: #EEEAE2; border-radius: 6px; }
+.album-foto { position: relative; flex: 0 1 31%; background: #FFFDF8; padding: 5px; transform: rotate(var(--giro)); }
+.album-foto img { height: auto; aspect-ratio: 1; }
+.album-foto figcaption { padding: 4px 2px 1px; font-family: var(--f-titulo); font-style: italic; font-size: 12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--carbon); }
+.esq { position: absolute; width: 14px; height: 14px; z-index: 2; background: #34332F; opacity: .85; }
+.esq.e1 { left: -2px; top: -2px; clip-path: polygon(0 0, 100% 0, 0 100%); } .esq.e2 { right: -2px; top: -2px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.esq.e3 { left: -2px; bottom: -2px; clip-path: polygon(0 0, 0 100%, 100% 100%); } .esq.e4 { right: -2px; bottom: -2px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+
+/* Marcos dorados finos (Finanzas) */
+.marcos { display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; height: 200px; }
+.marco { padding: 6px; background: #FFFDF8; border: 1.5px solid #C9A96E; box-shadow: inset 0 0 0 3px #FFFDF8, inset 0 0 0 4px rgba(201, 169, 110, .5); }
+.marco.grande { grid-row: span 2; }
+.marcos:has(.marco:only-child) { grid-template-columns: 1fr; }
+
+/* Círculos superpuestos (Salud) */
+.circulos { position: relative; height: 190px; }
+.circulo { position: absolute; border-radius: 50%; overflow: hidden; border: 4px solid #FFFDF8; box-shadow: 0 10px 22px -14px rgba(52, 51, 47, .5); }
+.circulo.c0 { width: 150px; height: 150px; right: 120px; top: 10px; z-index: 2; }
+.circulo.c1 { width: 110px; height: 110px; right: 30px; top: 0; }
+.circulo.c2 { width: 90px; height: 90px; right: 50px; top: 96px; z-index: 3; }
+
+@media (max-width: 760px) {
+  .fotos-seccion.con-fotos { justify-self: start; max-width: 340px; }
+  .cinta-fotos, .sellos, .arcos, .album { justify-content: flex-start; }
+  .circulo.c0 { right: auto; left: 0; } .circulo.c1 { right: auto; left: 130px; } .circulo.c2 { right: auto; left: 110px; }
+  .hero .diseno-abanico .abanico { height: 220px; }
+  .hero .diseno-abanico .abanico-foto { width: 130px; margin-left: -65px; }
+}
+.cab-vista { position: relative; }
+.cab-vista .fotos-seccion.sin-fotos { position: absolute; top: 0; right: 0; margin: 0; }
+.hero { position: relative; }
+.hero > .fotos-seccion.sin-fotos { position: absolute; top: 0; right: 0; }
+/* Ventana «Fotos de …»: elegir de tu tablero */
+.elegir-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-height: 56vh; overflow-y: auto; padding: 2px; }
+.elegir-foto { position: relative; padding: 0; border: 0; border-radius: 8px; overflow: hidden; aspect-ratio: 1; background: var(--crema-suave); cursor: pointer; opacity: .78; transition: opacity .15s, box-shadow .15s; }
+.elegir-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.elegir-foto .foto, .elegir-foto.sin-foto { display: none; }
+.elegir-foto.si { opacity: 1; box-shadow: 0 0 0 3px var(--burdeos, #7A2E3A); }
+.elegir-marca { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 253, 248, .9); color: transparent; border: 1px solid var(--linea); }
+.elegir-marca svg { width: 13px; height: 13px; }
+.elegir-foto.si .elegir-marca { background: var(--burdeos, #7A2E3A); color: #fff; border-color: transparent; }
+.elegir-foto:focus-visible { outline: 2px solid var(--carbon); outline-offset: 2px; }
+/* Sellos: dentado solo en los bordes */
+.sello { position: relative; -webkit-mask: none; mask: none; filter: none; padding: 7px; box-shadow: 0 6px 12px -8px rgba(52, 51, 47, .35); }
+.sello::before { content: ''; position: absolute; inset: -4px; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle, var(--marfil) 3px, transparent 3.4px) 0 0 / 9px 9px repeat-x, radial-gradient(circle, var(--marfil) 3px, transparent 3.4px) 0 100% / 9px 9px repeat-x,
+    radial-gradient(circle, var(--marfil) 3px, transparent 3.4px) 0 0 / 9px 9px repeat-y, radial-gradient(circle, var(--marfil) 3px, transparent 3.4px) 100% 0 / 9px 9px repeat-y; }
+.marco { min-height: 0; min-width: 0; overflow: hidden; }
+@media (max-width: 760px) { .marcos { height: 170px; } }

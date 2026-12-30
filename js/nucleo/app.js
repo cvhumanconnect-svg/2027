@@ -109,79 +109,108 @@
     app.animar = false;
   }
 
-  /* ---------- Fotos de cada área (tus fotos del Tablero de sueños, por categoría) ---------- */
   const reducir = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /** Categorías del Tablero de sueños que muestra cada sección (la primera es la que reciben las fotos nuevas). */
-  const FOTOS_AREA = {
-    agenda: ['Mi estilo de vida ideal'], tareas: ['Mi estilo de vida ideal'],
-    devocional: ['Mi vida espiritual'], journal: ['Mi matrimonio y familia', 'Mi hogar'],
-    finanzas: ['Finanzas y libertad económica'], salud: ['Mi salud y cuerpo'],
-    habitos: ['Educación y crecimiento', 'Mi salud y cuerpo'], actividades: ['Viajes y experiencias', 'Mi matrimonio y familia'],
-    humanconnect: ['HumanConnect Consulting', 'Mi marca personal'],
-    home: null, metas: null, revisiones: null   // null = una mezcla de todas
+  /* ---------- Fotos de cada sección (las eliges tú; cada sección tiene su propio diseño) ----------
+     Las fotos viven en el Tablero de sueños; cada una guarda en «secciones» dónde quieres verla.
+     Sin fotos elegidas, la sección solo muestra una camarita con «+». */
+  /** Categoría que reciben las fotos nuevas subidas desde cada sección. */
+  const CAT_SECCION = {
+    devocional: 'Mi vida espiritual', journal: 'Mi matrimonio y familia', finanzas: 'Finanzas y libertad económica',
+    salud: 'Mi salud y cuerpo', habitos: 'Educación y crecimiento', actividades: 'Viajes y experiencias', humanconnect: 'HumanConnect Consulting'
   };
-  app.fotosArea = FOTOS_AREA;
-  function fotosTablero(cats) {
-    return R.db.lista('suenos').filter(s => s.imagenId && (!cats || cats.includes(s.categoria)))
-      .sort((a, b) => String(a.creado).localeCompare(String(b.creado)));
-  }
-  /** Número que cambia cada día (así las fotos de cada sección rotan a diario). */
+  /** Diseño de cada sección y cuántas fotos muestra. */
+  const DISENO = {
+    home: ['abanico', 3], agenda: ['cinta', 3], tareas: ['sellos', 4], metas: ['pelicula', 4], devocional: ['arcos', 3],
+    journal: ['album', 3], finanzas: ['marco', 3], salud: ['circulos', 3], habitos: ['cinta', 3], actividades: ['cordel', 4],
+    humanconnect: ['pelicula', 4], revisiones: ['abanico', 3]
+  };
+  app.fotosSeccion = { DISENO, CAT_SECCION };
+  const NOMBRE = k => (MENU.find(m => m[0] === k) || [k, k])[1];
+  const enSeccion = (s, k) => Array.isArray(s.secciones) && s.secciones.includes(k);
+  function fotosDe(k) { return R.db.lista('suenos').filter(s => s.imagenId && enSeccion(s, k)).sort((a, b) => String(a.creado).localeCompare(String(b.creado))); }
+  /** Número que cambia cada día (si elegiste más fotos de las que caben, rotan a diario). */
   function semillaDia(clave) { let h = 0; for (const c of u.hoy() + clave) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
-  /** Guarda fotos nuevas en el Tablero de sueños con la categoría de la sección. */
-  async function subirFotosArea(files, categoria) {
+  function ponerEnSeccion(s, k, si) {
+    const l = Array.isArray(s.secciones) ? s.secciones.filter(x => x !== k) : [];
+    R.db.actualizar('suenos', s.id, { secciones: si ? l.concat(k) : l });
+  }
+  /** Sube fotos nuevas: van al Tablero de sueños y a esta sección. */
+  async function subirFotos(files, k) {
     if (!R.db.lista('tableros').length) R.db.crear('tableros', { nombre: 'Mi vida 2027' });
-    const tab = R.db.lista('tableros')[0].id;
+    const tab = R.db.lista('tableros')[0].id, categoria = CAT_SECCION[k] || 'Mi estilo de vida ideal';
     let n = R.db.lista('suenos').filter(s => s.tableroId === tab).length, ok = 0;
     for (const f of files) {
       try {
         const r = await R.img.desdeArchivo(f); const id = await R.img.guardar(r.blob);
-        R.db.crear('suenos', { tableroId: tab, imagenId: id, titulo: '', frase: '', descripcion: '', categoria, metaId: '', x: 30 + (n * 70) % 620, y: 30 + Math.floor(n / 4) * 220 + (n % 4) * 20, w: 260, z: n + 1 });
+        R.db.crear('suenos', { tableroId: tab, imagenId: id, titulo: '', frase: '', descripcion: '', categoria, metaId: '', secciones: [k], x: 30 + (n * 70) % 620, y: 30 + Math.floor(n / 4) * 220 + (n % 4) * 20, w: 260, z: n + 1 });
         n++; ok++;
       } catch (err) { ui.toast(`${f.name}: ${err.message}`, 'error', 5000); }
     }
-    if (ok) ui.toast(`${ok} foto(s) agregada(s) a «${categoria}» en tu Tablero de sueños.`);
+    if (ok) ui.toast(`${ok} foto(s) en ${NOMBRE(k)}. También quedan en tu Tablero de sueños.`);
     app.refrescar();
   }
-  function collage() {
-    let caja = vista.querySelector('[data-collage]');
-    // Cada sección con fotos lleva un pequeño collage en la cabecera
-    if (!caja && app.clave in FOTOS_AREA) {
-      const cab = vista.querySelector('.cab-vista');
-      if (cab) { caja = document.createElement('div'); caja.className = 'fotos-area'; caja.dataset.collage = app.clave; cab.appendChild(caja); cab.classList.add('con-collage'); }
-    }
-    if (!caja) return;
-    const cats = FOTOS_AREA[app.clave] || null;
-    const destino = cats ? cats[0] : 'Mi estilo de vida ideal';
-    const nombre = cats ? cats.map(c => `«${c}»`).join(' o ') : 'tu Tablero de sueños';
-    const fotos = fotosTablero(cats);
-    const n = 4;   // fotos instantáneas colgadas de un cordel
-    const ini = fotos.length ? semillaDia(app.clave) % fotos.length : 0;
-    const elegidas = [...Array(Math.min(n, fotos.length))].map((_, i) => fotos[(ini + i) % fotos.length]);
-    const agregar = `<button type="button" class="collage-agregar" data-collage-subir title="Las fotos se guardan en tu Tablero de sueños con la categoría «${esc(destino)}»">${ic('foto')}Agregar fotos</button><input type="file" accept="image/*" multiple hidden data-collage-archivo>`;
-    const vacio = texto => `<p class="fotos-vacio">${texto}</p>${agregar}`;
-    const preparar = () => {
-      const bt = caja.querySelector('[data-collage-subir]'), inp = caja.querySelector('[data-collage-archivo]');
-      if (bt) bt.onclick = () => inp.click();
-      if (inp) inp.onchange = () => { const f = [...inp.files]; if (f.length) subirFotosArea(f, destino); };
+  /** Ventana para elegir qué fotos se ven en esta sección (de tu tablero) o subir nuevas. */
+  function elegirFotos(k) {
+    const todas = R.db.lista('suenos').filter(s => s.imagenId).sort((a, b) => String(b.creado).localeCompare(String(a.creado)));
+    const elegidas = new Set(todas.filter(s => enSeccion(s, k)).map(s => s.id));
+    const cabe = DISENO[k][1];
+    const m = ui.modal({
+      titulo: `Fotos de ${NOMBRE(k)}`, ancho: 'ancho',
+      html: `<p class="nota" style="margin:0 0 14px">Toca las fotos de tu Tablero de sueños que quieres ver aquí, o sube nuevas. Caben ${cabe} a la vez; si eliges más, cambian cada día.</p>
+        <div class="elegir-fotos">${todas.length ? todas.map(s => `<button type="button" class="elegir-foto ${elegidas.has(s.id) ? 'si' : ''}" data-id="${esc(s.id)}" aria-pressed="${elegidas.has(s.id)}" title="${esc(s.titulo || s.categoria || '')}"><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero')}"><span class="elegir-marca" aria-hidden="true">${ic('check')}</span></button>`).join('') : '<p class="nota">Todavía no tienes fotos en tu Tablero de sueños. Sube la primera.</p>'}</div>
+        <input type="file" accept="image/*" multiple hidden data-subir-seccion>`,
+      botones: `<button type="button" class="btn btn-sec" data-acc="subir">${ic('foto')}Subir fotos nuevas</button><button type="button" class="btn btn-primario" data-acc="listo">Listo</button>`,
+      acciones: {
+        subir: () => m.cuerpo.querySelector('[data-subir-seccion]').click(),
+        listo: () => { todas.forEach(s => { if (enSeccion(s, k) !== elegidas.has(s.id)) ponerEnSeccion(s, k, elegidas.has(s.id)); }); m.cerrar(); app.refrescar(); }
+      }
+    });
+    R.img.pintar(m.cuerpo);
+    m.cuerpo.querySelectorAll('.elegir-foto').forEach(b => b.onclick = () => {
+      const si = !elegidas.has(b.dataset.id); si ? elegidas.add(b.dataset.id) : elegidas.delete(b.dataset.id);
+      b.classList.toggle('si', si); b.setAttribute('aria-pressed', si);
+    });
+    m.cuerpo.querySelector('[data-subir-seccion]').onchange = e => {
+      const f = [...e.target.files]; if (!f.length) return;
+      todas.forEach(s => { if (enSeccion(s, k) !== elegidas.has(s.id)) ponerEnSeccion(s, k, elegidas.has(s.id)); });
+      m.cerrar(); subirFotos(f, k);
     };
-    if (!elegidas.length) { caja.innerHTML = vacio(`Aún no hay fotos de ${esc(nombre)}. Agrégalas aquí y se guardarán en tu Tablero de sueños.`); preparar(); return; }
-    const giro = [-5, 3, -2, 4], k = elegidas.length;
-    // Cada foto cuelga a la altura del cordel (una curva suave); ese alto se calcula igual que la curva del dibujo.
-    const altura = i => { const t = (i + .5) / k; return Math.round(72 * t * (1 - t)); };
-    caja.innerHTML = `<div class="cordel"><svg class="cordel-hilo" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0,4 Q50,40 100,4"/></svg>
-      <div class="cordel-fotos">${elegidas.map((s, i) => `<figure class="instax" style="--giro:${giro[i]}deg;margin-top:${altura(i)}px;animation-delay:${-i * 1.7}s" data-ver-cat="${esc(s.categoria || '')}" role="link" tabindex="0" title="Ver en tu Tablero de sueños"><span class="pinza" aria-hidden="true"></span><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero de sueños')}"><figcaption>${esc(u.recorte(s.titulo || s.frase || '', 18))}</figcaption></figure>`).join('')}</div></div>` + agregar;
-    preparar();
-    caja.querySelectorAll('[data-ver-cat]').forEach(f => {
-      const ver = () => { if (R.suenos) R.suenos.resaltar(f.dataset.verCat); app.ir('suenos'); };
-      f.onclick = ver; f.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ver(); } };
+  }
+  /** Dibujo de cada diseño. f = fotos; cada una trae su <img>. */
+  function fotoImg(s) { return `<img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto')}">`; }
+  const pie = s => esc(u.recorte(s.titulo || s.frase || '', 18));
+  const DIBUJO = {
+    cordel: f => { const k = f.length, g = [-5, 3, -2, 4], alto = i => { const t = (i + .5) / k; return Math.round(72 * t * (1 - t)); };
+      return `<div class="cordel"><svg class="cordel-hilo" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0,4 Q50,40 100,4"/></svg><div class="cordel-fotos">${f.map((s, i) => `<figure class="instax pieza" style="--giro:${g[i]}deg;margin-top:${alto(i)}px;animation-delay:${-i * 1.7}s"><span class="pinza" aria-hidden="true"></span>${fotoImg(s)}<figcaption>${pie(s)}</figcaption></figure>`).join('')}</div></div>`; },
+    abanico: f => `<div class="abanico n${f.length}">${f.map((s, i) => `<figure class="abanico-foto pieza" style="--i:${i - (f.length - 1) / 2}">${fotoImg(s)}<figcaption>${pie(s)}</figcaption></figure>`).join('')}</div>`,
+    cinta: f => `<div class="cinta-fotos">${f.map((s, i) => `<figure class="cinta-foto pieza" style="--giro:${[-3, 2, -1.5][i % 3]}deg"><span class="washi w${i % 3}" aria-hidden="true"></span>${fotoImg(s)}</figure>`).join('')}</div>`,
+    sellos: f => `<div class="sellos">${f.map((s, i) => `<figure class="sello pieza" style="--giro:${[-4, 3, -2, 5][i]}deg">${fotoImg(s)}</figure>`).join('')}<span class="matasellos" aria-hidden="true">2027</span></div>`,
+    pelicula: f => `<div class="pelicula">${f.map(s => `<figure class="cuadro-pelicula pieza">${fotoImg(s)}</figure>`).join('')}</div>`,
+    arcos: f => `<div class="arcos">${f.map((s, i) => `<figure class="arco pieza ${i === 1 ? 'alto' : ''}">${fotoImg(s)}</figure>`).join('')}</div>`,
+    album: f => `<div class="album">${f.map((s, i) => `<figure class="album-foto pieza" style="--giro:${[-2, 1.5, -1][i]}deg"><span class="esq e1"></span><span class="esq e2"></span><span class="esq e3"></span><span class="esq e4"></span>${fotoImg(s)}${s.titulo ? `<figcaption>${pie(s)}</figcaption>` : ''}</figure>`).join('')}</div>`,
+    marco: f => `<div class="marcos">${f.map((s, i) => `<figure class="marco pieza ${i === 0 ? 'grande' : ''}">${fotoImg(s)}</figure>`).join('')}</div>`,
+    circulos: f => `<div class="circulos">${f.map((s, i) => `<figure class="circulo pieza c${i}">${fotoImg(s)}</figure>`).join('')}</div>`
+  };
+  function collage() {
+    const k = app.clave; if (!DISENO[k]) return;
+    let caja = vista.querySelector('[data-collage]');
+    const cab = vista.querySelector('.cab-vista');
+    if (!caja && cab) { caja = document.createElement('div'); caja.dataset.collage = k; cab.appendChild(caja); }
+    if (!caja) return;
+    const [diseno, cabe] = DISENO[k];
+    const todas = fotosDe(k), ini = todas.length ? semillaDia(k) % todas.length : 0;
+    const f = [...Array(Math.min(cabe, todas.length))].map((_, i) => todas[(ini + i) % todas.length]);
+    const boton = `<button type="button" class="camarita" data-camarita aria-label="${f.length ? 'Cambiar las fotos de esta sección' : 'Agregar fotos a esta sección'}" title="${f.length ? 'Cambiar fotos' : 'Agregar fotos'}">${ic('camaraMas')}</button>`;
+    caja.className = 'fotos-seccion ' + (f.length ? 'con-fotos diseno-' + diseno : 'sin-fotos');
+    if (cab) cab.classList.toggle('con-collage', !!f.length);
+    caja.innerHTML = (f.length ? DIBUJO[diseno](f) : '') + boton;
+    caja.querySelector('[data-camarita]').onclick = () => elegirFotos(k);
+    caja.querySelectorAll('.pieza').forEach((p, i) => {
+      p.setAttribute('role', 'link'); p.tabIndex = 0; p.title = 'Ver en tu Tablero de sueños';
+      const ver = () => { if (R.suenos) R.suenos.resaltar(f[i].categoria || ''); app.ir('suenos'); };
+      p.onclick = ver; p.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ver(); } };
     });
     R.img.pintar(caja);
-    // Si ninguna foto está en este aparato, se muestra el bloque de color
-    setTimeout(() => {
-      if (!caja.isConnected) return;
-      caja.querySelectorAll('.instax').forEach(f => { if (!f.querySelector('img.cargada')) f.remove(); });
-      if (!caja.querySelector('.instax')) { caja.innerHTML = vacio('Tus fotos aparecerán aquí cuando lleguen a este aparato.'); preparar(); }
-    }, 4000);
   }
 
   /* ---------- Aparición suave al desplazarse (solo al entrar a una sección) ---------- */

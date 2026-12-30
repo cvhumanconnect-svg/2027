@@ -154,7 +154,7 @@
     const destino = cats ? cats[0] : 'Mi estilo de vida ideal';
     const nombre = cats ? cats.map(c => `«${c}»`).join(' o ') : 'tu Tablero de sueños';
     const fotos = fotosTablero(cats);
-    const n = 16;   // cuadrícula de 4 × 4 cuadritos
+    const n = 4;   // fotos instantáneas colgadas de un cordel
     const ini = fotos.length ? semillaDia(app.clave) % fotos.length : 0;
     const elegidas = [...Array(Math.min(n, fotos.length))].map((_, i) => fotos[(ini + i) % fotos.length]);
     const agregar = `<button type="button" class="collage-agregar" data-collage-subir title="Las fotos se guardan en tu Tablero de sueños con la categoría «${esc(destino)}»">${ic('foto')}Agregar fotos</button><input type="file" accept="image/*" multiple hidden data-collage-archivo>`;
@@ -165,7 +165,11 @@
       if (inp) inp.onchange = () => { const f = [...inp.files]; if (f.length) subirFotosArea(f, destino); };
     };
     if (!elegidas.length) { caja.innerHTML = vacio(`Aún no hay fotos de ${esc(nombre)}. Agrégalas aquí y se guardarán en tu Tablero de sueños.`); preparar(); return; }
-    caja.innerHTML = `<div class="fotos-rejilla">${elegidas.map(s => `<figure class="foto-cuadro" data-ver-cat="${esc(s.categoria || '')}" role="link" tabindex="0" title="${esc(s.titulo || s.frase || 'Ver en tu Tablero de sueños')}"><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero de sueños')}"></figure>`).join('')}</div>` + agregar;
+    const giro = [-5, 3, -2, 4], k = elegidas.length;
+    // Cada foto cuelga a la altura del cordel (una curva suave); ese alto se calcula igual que la curva del dibujo.
+    const altura = i => { const t = (i + .5) / k; return Math.round(72 * t * (1 - t)); };
+    caja.innerHTML = `<div class="cordel"><svg class="cordel-hilo" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0,4 Q50,40 100,4"/></svg>
+      <div class="cordel-fotos">${elegidas.map((s, i) => `<figure class="instax" style="--giro:${giro[i]}deg;margin-top:${altura(i)}px;animation-delay:${-i * 1.7}s" data-ver-cat="${esc(s.categoria || '')}" role="link" tabindex="0" title="Ver en tu Tablero de sueños"><span class="pinza" aria-hidden="true"></span><img data-img="${esc(s.imagenId)}" alt="${esc(s.titulo || 'Foto de tu tablero de sueños')}"><figcaption>${esc(u.recorte(s.titulo || s.frase || '', 18))}</figcaption></figure>`).join('')}</div></div>` + agregar;
     preparar();
     caja.querySelectorAll('[data-ver-cat]').forEach(f => {
       const ver = () => { if (R.suenos) R.suenos.resaltar(f.dataset.verCat); app.ir('suenos'); };
@@ -175,8 +179,8 @@
     // Si ninguna foto está en este aparato, se muestra el bloque de color
     setTimeout(() => {
       if (!caja.isConnected) return;
-      caja.querySelectorAll('.foto-cuadro').forEach(f => { if (!f.querySelector('img.cargada')) f.remove(); });
-      if (!caja.querySelector('.foto-cuadro')) { caja.innerHTML = vacio('Tus fotos aparecerán aquí cuando lleguen a este aparato.'); preparar(); }
+      caja.querySelectorAll('.instax').forEach(f => { if (!f.querySelector('img.cargada')) f.remove(); });
+      if (!caja.querySelector('.instax')) { caja.innerHTML = vacio('Tus fotos aparecerán aquí cuando lleguen a este aparato.'); preparar(); }
     }, 4000);
   }
 

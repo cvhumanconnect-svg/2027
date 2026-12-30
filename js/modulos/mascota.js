@@ -39,6 +39,32 @@
     { k: 'ninguno', n: 'Sin accesorio', nivel: 0 }, { k: 'lazo', n: 'Lazo de seda', nivel: 0 }, { k: 'flores', n: 'Corona de flores', nivel: 1 },
     { k: 'bufanda', n: 'Bufanda tejida', nivel: 2 }, { k: 'gafas', n: 'Gafas de lectura', nivel: 3 }, { k: 'corona', n: 'Corona dorada', nivel: 4 }
   ];
+  /** El ropero: una prenda por parte; se desbloquean solas al subir de nivel (Angélica, 2026-12-29). */
+  const ROPERO = {
+    cabeza: { n: 'Cabeza', op: [['lazo', 'Lazo de seda', 0], ['flores', 'Corona de flores', 1], ['paja', 'Sombrerito de paja', 1], ['gorro', 'Gorrito de lana', 2], ['diadema', 'Diadema de perlitas', 3], ['corona', 'Corona dorada', 4]] },
+    cara: { n: 'Cara', op: [['antifaz', 'Antifaz para dormir', 1], ['corazones', 'Gafas de corazón', 2], ['gafas', 'Gafas de lectura', 3]] },
+    cuello: { n: 'Cuello', op: [['cascabel', 'Collar con cascabel', 0], ['panuelo', 'Pañuelo', 1], ['bufanda', 'Bufanda tejida', 2], ['perlas', 'Collar de perlas', 4]] },
+    ropa: { n: 'Ropa', op: [['pijama', 'Pijama de estrellas', 0], ['vestido', 'Vestidito', 1], ['sueter', 'Suéter', 2], ['capa', 'Capa', 3]] }
+  };
+  /** Lo que lleva puesto (las mascotas de antes traen su accesorio al ropero). */
+  function ropaDe(p) {
+    if (p.ropa) return p.ropa;
+    const r = { cabeza: 'ninguno', cara: 'ninguno', cuello: 'ninguno', ropa: 'ninguno' }, a = p.accesorio || 'ninguno';
+    Object.entries(ROPERO).forEach(([k, g]) => { if (g.op.some(o => o[0] === a)) r[k] = a; });
+    return r;
+  }
+  /** El dibujo (Inicio, adopción, aparatos sin 3D) solo sabe dibujar los 5 accesorios de antes. */
+  const DIBUJABLES = ['lazo', 'flores', 'corona', 'gafas', 'bufanda'];
+  const accesorioDibujo = r => ['cabeza', 'cara', 'cuello'].map(k => r[k]).find(v => DIBUJABLES.includes(v)) || 'ninguno';
+  /** Colores para pintar la casa (paleta pastel de la app). */
+  const PINTURA = {
+    pared: ['#FCF2E8', '#F7E1E6', '#E6F1F7', '#EAF3EC', '#ECE3F4', '#FBEFD3'],
+    piso: ['#F2DCBF', '#E3C7A4', '#D9C2AE', '#F2EEE8', '#E8D6E6', '#D8E3D2'],
+    alfombra: ['#EBCFF5', '#F4B8C6', '#CFE7D6', '#BFDDF0', '#F7DDA6', '#F3E0C2'],
+    pasto: ['#A9CF8A', '#9CC77E', '#BBD99A', '#C9D9A0', '#B5D6A7', '#D3DDA2']
+  };
+  const COSAS = { sala: ['pared', 'piso', 'alfombra'], cocina: ['pared', 'piso', 'alfombra'], bano: ['pared', 'piso', 'alfombra'], cuarto: ['pared', 'piso', 'alfombra'], jardin: ['piso'] };
+  const NOMBRE_COSA = { pared: 'Paredes', piso: 'Piso', alfombra: 'Alfombra', pasto: 'Pasto' };
   const ESCENAS = [
     { k: 'habitacion', n: 'Habitación', nivel: 0 }, { k: 'jardin', n: 'Jardín', nivel: 1 }, { k: 'cafe', n: 'Cafetería', nivel: 2 },
     { k: 'playa', n: 'Playa', nivel: 3 }, { k: 'noche', n: 'Noche estrellada', nivel: 4 }
@@ -175,7 +201,7 @@
       if (!caja.isConnected) return;
       const s = MS.estado(p);
       const c = R.casa3d.montar(caja, {
-        especie: p.especie, accesorio: p.accesorio || 'ninguno', escala: MS.etapa().escala, expresion: s.expresion, cuarto: est.cuarto, escenario: p.escenario || 'habitacion',
+        especie: p.especie, ropa: ropaDe(p), casa: p.casa || {}, escala: MS.etapa().escala, expresion: s.expresion, cuarto: est.cuarto, escenario: p.escenario || 'habitacion',
         etiqueta: `${p.nombre} en ${{ sala: 'la sala', cocina: 'la cocina', bano: 'el baño', cuarto: 'el cuarto', jardin: 'el jardín' }[est.cuarto]}, en 3D. Tócala o arrástrala para girarla.`,
         alReaccion: t => { decir(t); if (t === 'carino') MS.cambiar({ carino: 2 }); }
       });
@@ -223,9 +249,21 @@
               </div>
               <p class="ayuda" style="margin-top:10px">Ganas puntos completando tus prioridades, entrenando, registrando comidas saludables, con tu devocional, tus compromisos financieros y tus experiencias. Cada una le da además un regalito.</p></div>
           </section></div>
+        <section class="seccion"><h2>El ropero</h2>
+          <div class="rejilla g2">
+            <div class="tarjeta pila"><p class="nota">Elige una cosa de cada parte. Las prendas nuevas se desbloquean solas al subir de nivel.</p>
+              ${Object.entries(ROPERO).map(([parte, g]) => { const puesto = ropaDe(p)[parte] || 'ninguno';
+                return `<h4>${esc(g.n)}</h4><div class="desbloqueos ropero-op">${[['ninguno', 'Nada', 0], ...g.op].map(([k, n, nivel]) => { const ok = nv.idx >= nivel;
+                  return `<button type="button" class="desbloqueo ${puesto === k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="ropa" data-parte="${parte}" data-v="${k}" aria-pressed="${puesto === k}" ${ok ? '' : 'disabled'}><b>${esc(n)}</b><span>${ok ? (puesto === k ? 'Puesto' : 'Disponible') : 'Nivel ' + esc(pts.niveles()[nivel].n)}</span></button>`; }).join('')}</div>`; }).join('')}
+            </div>
+            <div class="tarjeta pila"><div class="tarjeta-cab"><h3>Pintar ${{ sala: 'la sala', cocina: 'la cocina', bano: 'el baño', cuarto: 'el cuarto', jardin: 'el jardín' }[est.cuarto]}</h3>${p.casa && p.casa[est.cuarto] ? ui.btn('Colores de fábrica', 'pintarFabrica', { clase: 'btn-texto' }) : ''}</div>
+              <p class="nota">Cambia de habitación arriba para pintar otra.</p>
+              ${COSAS[est.cuarto].map(cosa => { const paleta = est.cuarto === 'jardin' ? PINTURA.pasto : PINTURA[cosa]; const actual = ((p.casa || {})[est.cuarto] || {})[cosa];
+                return `<h4>${esc(NOMBRE_COSA[est.cuarto === 'jardin' ? 'pasto' : cosa])}</h4><div class="pintura">${paleta.map(c => `<button type="button" class="pintura-color ${actual === c ? 'activo' : ''}" style="background:${c}" data-acc="pintar" data-cosa="${cosa}" data-v="${c}" aria-pressed="${actual === c}" aria-label="Color ${c}"></button>`).join('')}</div>`; }).join('')}
+            </div>
+          </div></section>
         <section class="seccion"><h2>Crecimiento</h2>
           <div class="tarjeta pila"><div class="fila entre"><p><b>Etapa:</b> ${ETAPAS.map(e => e.n === etapa.n ? `<b style="color:var(--morado)">${e.n}</b>` : `<span class="nota">${e.n}</span>`).join(' → ')}</p><span class="nota">${u.num(nv.xp)} XP en total</span></div>
-          <h4>Accesorios</h4><div class="desbloqueos">${ACCESORIOS.map(a => { const ok = nv.idx >= a.nivel; return `<button type="button" class="desbloqueo ${(p.accesorio || 'ninguno') === a.k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="accesorio" data-v="${a.k}" ${ok ? '' : 'disabled'}><b>${esc(a.n)}</b><span>${ok ? ((p.accesorio || 'ninguno') === a.k ? 'Puesto' : 'Disponible') : 'Nivel ' + pts.niveles()[a.nivel].n}</span></button>`; }).join('')}</div>
           <h4>Escenarios</h4><p class="nota" style="margin:-4px 0 8px">Es lo que se ve por la ventana de la sala.</p><div class="desbloqueos">${ESCENAS.map(a => { const ok = nv.idx >= a.nivel; return `<button type="button" class="desbloqueo ${(p.escenario || 'habitacion') === a.k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="escena" data-v="${a.k}" ${ok ? '' : 'disabled'}><b>${esc(a.n)}</b><span>${ok ? ((p.escenario || 'habitacion') === a.k ? 'Actual' : 'Disponible') : 'Nivel ' + pts.niveles()[a.nivel].n}</span></button>`; }).join('')}</div>
           </div></section>`;
       est.anim = '';
@@ -251,6 +289,16 @@
       gratis: () => { const p = m(); Object.keys(p.necesidades).forEach(k => { p.necesidades[k] = Math.max(p.necesidades[k], 65); }); p.cuidadoGratis = u.hoy(); p.ausente = false; db.guardar(); est.anim = 'salta'; corazones(); est.hacer = 'gratis'; },
       paz: () => { const p = m(); p.momentos = Math.max(0, (p.momentos || 0) - 1); MS.cambiar({ carino: 20, descanso: 15 }); est.anim = 'paz'; est.hacer = 'paz'; ui.toast(`Un momento de calma con ${p.nombre}.`); },
       accesorio: b => { m().accesorio = b.dataset.v; db.guardar(); },
+      ropa: b => {
+        const p = m(), parte = b.dataset.parte, k = b.dataset.v, g = ROPERO[parte]; if (!g) return false;
+        const op = g.op.find(o => o[0] === k); if (k !== 'ninguno' && (!op || pts.nivel().idx < op[2])) return false;
+        p.ropa = Object.assign(ropaDe(p), { [parte]: k }); p.accesorio = accesorioDibujo(p.ropa); db.guardar(); est.hacer = 'carino';
+      },
+      pintar: b => {
+        const p = m(), cosa = b.dataset.cosa; if (!COSAS[est.cuarto].includes(cosa)) return false;
+        p.casa = p.casa || {}; p.casa[est.cuarto] = Object.assign({}, p.casa[est.cuarto], { [cosa]: b.dataset.v }); db.guardar();
+      },
+      pintarFabrica: () => { const p = m(); if (p.casa) delete p.casa[est.cuarto]; db.guardar(); },
       escena: b => { m().escenario = b.dataset.v; db.guardar(); },
       renombrar: async () => { const n = await ui.pedir('Cambiar nombre', { etiqueta: 'Nombre', valor: m().nombre }); if (n) { m().nombre = n; db.guardar(); } else return false; }
     }

@@ -3725,3 +3725,10 @@ body.al-visor-abierto { overflow: hidden; }
 .casita-accion span { font-size: 11px; color: var(--gris); }
 .casita-accion:hover { border-color: var(--rosa, #B9827F); }
 @media (max-width: 760px) { .casita.con-3d { aspect-ratio: 4 / 5; } }
+
+/* Pintar la casa (2026-12-29) */
+.pintura { display: flex; gap: 10px; flex-wrap: wrap; }
+.pintura-color { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--linea); cursor: pointer; box-shadow: inset 0 0 0 3px var(--blanco); }
+.pintura-color.activo { outline: 2px solid var(--carbon); outline-offset: 2px; }
+.desbloqueos.ropero-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 46%), 1fr)); gap: 8px; }
+.desbloqueos.ropero-op .desbloqueo { margin: 0; }

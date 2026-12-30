@@ -158,7 +158,32 @@
         <p class="nota">Puedes cambiar su nombre, accesorios y escenario cuando quieras.</p></section>`;
   }
 
-  const est = { especie: 'gato', anim: '' };
+  /** Habitaciones de la casita y los cuidados que se hacen en cada una. */
+  const CUARTOS = {
+    sala: { n: 'Sala', cuidados: ['carino', 'jugar'] }, cocina: { n: 'Cocina', cuidados: ['alimentar', 'agua'] },
+    bano: { n: 'Baño', cuidados: ['banar'] }, cuarto: { n: 'Cuarto', cuidados: ['dormir'] }, jardin: { n: 'Jardín', cuidados: ['jugar', 'carino'] }
+  };
+  const CUARTO_DE = { alimentar: 'cocina', agua: 'cocina', banar: 'bano', dormir: 'cuarto' };
+  const DICE = { carino: '¡Me encanta!', risa: '¡Jiji, cosquillas!', estornudo: '¡Achís!', alimentar: '¡Qué rico!', agua: '¡Glu, glu!', banar: '¡Burbujas!', dormir: 'Zzz…', jugar: '¡Otra vez!', gratis: '¡Gracias por cuidarme!', paz: 'Qué paz…' };
+  const est = { especie: 'gato', anim: '', cuarto: 'sala', hacer: null };
+  let tGlobo;
+  function decir(t) { const g = document.getElementById('casita-globo'); if (!g || !DICE[t]) return; g.textContent = DICE[t]; g.classList.add('si'); clearTimeout(tGlobo); tGlobo = setTimeout(() => g.classList.remove('si'), 1700); }
+  /** Monta la casita en 3D (si el aparato puede); si no, queda el dibujo. */
+  function casita3d(el) {
+    const caja = el.querySelector('#casita'); const p = m(); if (!caja || !p || !R.casa3d || !R.casa3d.puede()) return;
+    R.casa3d.cargar().then(() => {
+      if (!caja.isConnected) return;
+      const s = MS.estado(p);
+      const c = R.casa3d.montar(caja, {
+        especie: p.especie, accesorio: p.accesorio || 'ninguno', escala: MS.etapa().escala, expresion: s.expresion, cuarto: est.cuarto, escenario: p.escenario || 'habitacion',
+        etiqueta: `${p.nombre} en ${{ sala: 'la sala', cocina: 'la cocina', bano: 'el baño', cuarto: 'el cuarto', jardin: 'el jardín' }[est.cuarto]}, en 3D. Tócala o arrástrala para girarla.`,
+        alReaccion: t => { decir(t); if (t === 'carino') MS.cambiar({ carino: 2 }); }
+      });
+      if (!c) return;
+      caja.classList.add('con-3d');
+      if (est.hacer) { c.hacer(est.hacer); decir(est.hacer); est.hacer = null; }
+    }).catch(() => { /* sin 3D: se queda el dibujo */ });
+  }
 
   R.mod.mascota = {
     render(el) {
@@ -173,9 +198,15 @@
       el.innerHTML = ui.cabecera(p.nombre, `${esc(ESPECIES[p.especie].n)} · etapa <b>${esc(etapa.n)}</b> · ${edad} día(s) contigo · ánimo: <b>${esc(s.animo)}</b>`, ui.btn('Cambiar nombre', 'renombrar', { icono: 'editar' }), 'Mi mascota')
         + `<div class="rejilla g2">
           <section class="pila">
-            <div class="mascota-escena ${est.anim}" id="escena">${escenaSVG(p.escenario || 'habitacion')}
-              <div class="mascota-pet" style="width:${46 * etapa.escala}%">${MS.svg(p, { tam: 260 })}</div>
-              ${s.expresion === 'cansada' ? '<span class="zzz" aria-hidden="true">z z</span>' : ''}<div class="corazones" id="corazones"></div></div>
+            <div class="casita" id="casita">
+              <div class="mascota-escena ${est.anim}" id="escena">${escenaSVG(p.escenario || 'habitacion')}
+                <div class="mascota-pet" style="width:${46 * etapa.escala}%">${MS.svg(p, { tam: 260 })}</div>
+                ${s.expresion === 'cansada' ? '<span class="zzz" aria-hidden="true">z z</span>' : ''}<div class="corazones" id="corazones"></div></div>
+              <div class="casita-globo" id="casita-globo" aria-live="polite"></div>
+              <p class="casita-ayuda">Tócala en la cabeza, la barriga o la nariz · arrastra para girarla</p>
+            </div>
+            <div class="casita-cuartos" role="tablist" aria-label="Habitaciones de la casita">${Object.entries(CUARTOS).map(([k, c]) => `<button type="button" role="tab" class="casita-cuarto ${est.cuarto === k ? 'activo' : ''}" aria-selected="${est.cuarto === k}" data-acc="cuarto" data-v="${k}">${esc(c.n)}</button>`).join('')}</div>
+            <div class="casita-acciones">${CUARTOS[est.cuarto].cuidados.map(k => { const c = CUIDADOS[k]; return `<button type="button" class="casita-accion" data-acc="cuidar" data-v="${k}"><b>${esc(c.n)}</b><span>${c.costo ? c.costo + ' puntos' : 'Gratis'}</span></button>`; }).join('')}</div>
             <div class="alerta info">${ic('corazon')}<span>${mensaje}</span></div>
           </section>
           <section class="pila">
@@ -195,11 +226,12 @@
         <section class="seccion"><h2>Crecimiento</h2>
           <div class="tarjeta pila"><div class="fila entre"><p><b>Etapa:</b> ${ETAPAS.map(e => e.n === etapa.n ? `<b style="color:var(--morado)">${e.n}</b>` : `<span class="nota">${e.n}</span>`).join(' → ')}</p><span class="nota">${u.num(nv.xp)} XP en total</span></div>
           <h4>Accesorios</h4><div class="desbloqueos">${ACCESORIOS.map(a => { const ok = nv.idx >= a.nivel; return `<button type="button" class="desbloqueo ${(p.accesorio || 'ninguno') === a.k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="accesorio" data-v="${a.k}" ${ok ? '' : 'disabled'}><b>${esc(a.n)}</b><span>${ok ? ((p.accesorio || 'ninguno') === a.k ? 'Puesto' : 'Disponible') : 'Nivel ' + pts.niveles()[a.nivel].n}</span></button>`; }).join('')}</div>
-          <h4>Escenarios</h4><div class="desbloqueos">${ESCENAS.map(a => { const ok = nv.idx >= a.nivel; return `<button type="button" class="desbloqueo ${(p.escenario || 'habitacion') === a.k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="escena" data-v="${a.k}" ${ok ? '' : 'disabled'}><b>${esc(a.n)}</b><span>${ok ? ((p.escenario || 'habitacion') === a.k ? 'Actual' : 'Disponible') : 'Nivel ' + pts.niveles()[a.nivel].n}</span></button>`; }).join('')}</div>
+          <h4>Escenarios</h4><p class="nota" style="margin:-4px 0 8px">Es lo que se ve por la ventana de la sala.</p><div class="desbloqueos">${ESCENAS.map(a => { const ok = nv.idx >= a.nivel; return `<button type="button" class="desbloqueo ${(p.escenario || 'habitacion') === a.k ? 'activo' : ''} ${ok ? '' : 'bloq'}" data-acc="escena" data-v="${a.k}" ${ok ? '' : 'disabled'}><b>${esc(a.n)}</b><span>${ok ? ((p.escenario || 'habitacion') === a.k ? 'Actual' : 'Disponible') : 'Nivel ' + pts.niveles()[a.nivel].n}</span></button>`; }).join('')}</div>
           </div></section>`;
       est.anim = '';
     },
     despues(el) {
+      casita3d(el);
       const f = el.querySelector('#form-adoptar');
       if (f) f.addEventListener('submit', e => {
         e.preventDefault(); const nombre = el.querySelector('#nombre-mascota').value.trim(); if (!nombre) return;
@@ -213,9 +245,11 @@
         const c = CUIDADOS[b.dataset.v]; const p = m();
         if (c.costo && !pts.gastar(c.costo, `${c.n} a ${p.nombre}`)) { ui.toast(`Te faltan puntos para «${c.n}». El cariño, la siesta y el cuidado del día son gratis.`, 'aviso', 5000); return false; }
         MS.cambiar(c.efecto); est.anim = 'salta'; corazones();
+        const k = b.dataset.v; if (CUARTO_DE[k]) est.cuarto = CUARTO_DE[k]; else if (k === 'jugar' && est.cuarto !== 'sala') est.cuarto = 'jardin'; est.hacer = k;
       },
-      gratis: () => { const p = m(); Object.keys(p.necesidades).forEach(k => { p.necesidades[k] = Math.max(p.necesidades[k], 65); }); p.cuidadoGratis = u.hoy(); p.ausente = false; db.guardar(); est.anim = 'salta'; corazones(); },
-      paz: () => { const p = m(); p.momentos = Math.max(0, (p.momentos || 0) - 1); MS.cambiar({ carino: 20, descanso: 15 }); est.anim = 'paz'; ui.toast(`Un momento de calma con ${p.nombre}.`); },
+      cuarto: b => { if (CUARTOS[b.dataset.v]) est.cuarto = b.dataset.v; },
+      gratis: () => { const p = m(); Object.keys(p.necesidades).forEach(k => { p.necesidades[k] = Math.max(p.necesidades[k], 65); }); p.cuidadoGratis = u.hoy(); p.ausente = false; db.guardar(); est.anim = 'salta'; corazones(); est.hacer = 'gratis'; },
+      paz: () => { const p = m(); p.momentos = Math.max(0, (p.momentos || 0) - 1); MS.cambiar({ carino: 20, descanso: 15 }); est.anim = 'paz'; est.hacer = 'paz'; ui.toast(`Un momento de calma con ${p.nombre}.`); },
       accesorio: b => { m().accesorio = b.dataset.v; db.guardar(); },
       escena: b => { m().escenario = b.dataset.v; db.guardar(); },
       renombrar: async () => { const n = await ui.pedir('Cambiar nombre', { etiqueta: 'Nombre', valor: m().nombre }); if (n) { m().nombre = n; db.guardar(); } else return false; }

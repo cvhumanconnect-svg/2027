@@ -3732,3 +3732,13 @@ body.al-visor-abierto { overflow: hidden; }
 .pintura-color.activo { outline: 2px solid var(--carbon); outline-offset: 2px; }
 .desbloqueos.ropero-op { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 46%), 1fr)); gap: 8px; }
 .desbloqueos.ropero-op .desbloqueo { margin: 0; }
+
+/* Háblale (2026-12-29) */
+.hablale { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 14px 18px; border-radius: 999px; border: 1px solid var(--linea); background: var(--blanco);
+  font: 600 13px/1.2 var(--f-texto); color: var(--carbon); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.hablale .ic { width: 20px; height: 20px; color: var(--burdeos); }
+.hablale.escuchando { background: var(--burdeos); color: var(--marfil); border-color: var(--burdeos); animation: escuchar 1.2s ease-in-out infinite; }
+.hablale.escuchando .ic { color: var(--marfil); }
+.hablale.ocupado { opacity: .7; cursor: default; }
+@keyframes escuchar { 0%, 100% { box-shadow: 0 0 0 0 rgba(122,46,58,.35); } 50% { box-shadow: 0 0 0 10px rgba(122,46,58,0); } }
+@media (prefers-reduced-motion: reduce) { .hablale.escuchando { animation: none; } }

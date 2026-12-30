@@ -407,7 +407,7 @@
     }
 
     /* ---------- Estado, habitación y acciones ---------- */
-    let cuarto = '', expresion = 'feliz', accion = null, tAcc = 0, alReaccion = null, durmiendo = 0;
+    let cuarto = '', expresion = 'feliz', accion = null, tAcc = 0, alReaccion = null, durmiendo = 0, escuchando = false, volumen = null;
     /** Colores elegidos para cada habitación (sin elección, el de fábrica). */
     function pintar(casa) {
       Object.entries(cuartos).forEach(([k, g]) => {
@@ -490,6 +490,8 @@
             if (tAcc > 2.6) accion = null;
           }
         }
+        if (escuchando) { cab.rotation.z = 0.22 + Math.sin(t * 2) * 0.03; cab.rotation.x = -0.05; ojoY = 1.15; partes.orejas.forEach((o, i) => { o.rotation.x = -0.12 + Math.sin(t * 6 + i) * 0.06; }); }
+        if (volumen) { const v = volumen(); partes.boca.scale.set(1 + v * 0.6, 1 + v * 2.6, 1); cab.rotation.x = -v * 0.12; cab.rotation.z = Math.sin(t * 5) * 0.08; c.position.y = v * 0.05; }
         partes.ojos.forEach(o => { o.scale.y = ojoY; });
       }
       if (cuarto === 'cocina') extras.agua.position.y = 0.155 + (accion === 'agua' ? Math.sin(t * 12) * 0.005 : 0);
@@ -520,7 +522,11 @@
         lienzo.setAttribute('aria-label', d.etiqueta || 'Tu mascota en 3D');
         pintar(d.casa); ponerCuarto(d.cuarto, d.escenario);
       },
-      hacer
+      hacer,
+      /** Mientras le hablas: atenta, con la cabeza ladeada. */
+      escuchar(b) { escuchando = !!b; },
+      /** Mientras repite: la boquita se abre con el volumen (fn devuelve 0 a 1). */
+      hablar(fn) { volumen = fn || null; }
     };
   }
 })();

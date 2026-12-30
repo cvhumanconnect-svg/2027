@@ -195,6 +195,79 @@
   let tGlobo;
   function decir(t) { const g = document.getElementById('casita-globo'); if (!g || !DICE[t]) return; g.textContent = DICE[t]; g.classList.add('si'); clearTimeout(tGlobo); tGlobo = setTimeout(() => g.classList.remove('si'), 1700); }
   /** Monta la casita en 3D (si el aparato puede); si no, queda el dibujo. */
+  /* ---------- Háblale: repite tu voz con vocecita (todo en la memoria del aparato) ----------
+     El audio vive solo mientras lo repite: no se guarda, no se envía, no se transcribe.
+     El micrófono se enciende al tocar el botón y se apaga al soltarlo (máximo 10 segundos). */
+  let casa = null;
+  const TONO = { gato: 1.6, conejo: 1.8, perro: 1.4, oso: 1.25 };
+  const voz = { estado: '', stream: null, rec: null, partes: [], ctx: null, t: null, soltar: false, inicio: 0, alternar: false };
+  const TEXTO_VOZ = { '': 'Mantén presionado para hablarle', pidiendo: 'Activando el micrófono…', escuchando: 'Te escucho… suelta para que repita', hablando: 'Repitiendo…' };
+  function pintarVoz() {
+    const b = document.getElementById('hablale'); if (!b) return;
+    b.classList.toggle('escuchando', voz.estado === 'escuchando'); b.classList.toggle('ocupado', voz.estado === 'hablando' || voz.estado === 'pidiendo');
+    const t = voz.estado === 'escuchando' && voz.alternar ? 'Te escucho… toca otra vez para terminar' : TEXTO_VOZ[voz.estado];
+    b.querySelector('span').textContent = t; b.setAttribute('aria-pressed', voz.estado === 'escuchando');
+  }
+  function apagarMicro() { if (voz.stream) voz.stream.getTracks().forEach(t => t.stop()); voz.stream = null; }
+  async function empezarVoz() {
+    if (voz.estado) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { ui.toast('Este aparato o navegador no permite usar el micrófono aquí.', 'aviso', 5000); return; }
+    try { voz.ctx = voz.ctx || new (window.AudioContext || window.webkitAudioContext)(); voz.ctx.resume(); } catch (e) { /* se intenta al repetir */ }
+    voz.estado = 'pidiendo'; voz.soltar = false; pintarVoz();
+    try { voz.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) {
+      voz.estado = ''; pintarVoz();
+      ui.toast(e && e.name === 'NotAllowedError' ? 'No se dio permiso para el micrófono. Puedes darlo en los ajustes del navegador o del aparato.' : 'No se encontró un micrófono en este aparato.', 'aviso', 6000); return;
+    }
+    if (voz.soltar && !voz.alternar) { apagarMicro(); voz.estado = ''; pintarVoz(); ui.toast('Mantén presionado el botón mientras le hablas.', 'info', 3500); return; }
+    voz.partes = []; voz.rec = new MediaRecorder(voz.stream);
+    voz.rec.ondataavailable = e => { if (e.data && e.data.size) voz.partes.push(e.data); };
+    voz.rec.onstop = repetir; voz.rec.start();
+    voz.estado = 'escuchando'; if (casa) casa.escuchar(true); pintarVoz();
+    voz.t = setTimeout(terminarVoz, 10000);
+  }
+  function terminarVoz() {
+    if (voz.estado === 'pidiendo') { voz.soltar = true; return; }
+    if (voz.estado !== 'escuchando') return;
+    clearTimeout(voz.t); voz.estado = 'hablando'; voz.alternar = false; if (casa) casa.escuchar(false); pintarVoz();
+    try { voz.rec.stop(); } catch (e) { voz.estado = ''; pintarVoz(); } apagarMicro();
+  }
+  async function repetir() {
+    const tipo = voz.rec && voz.rec.mimeType, blob = new Blob(voz.partes, tipo ? { type: tipo } : {}); voz.partes = []; voz.rec = null;
+    const fin = () => { if (casa) casa.hablar(null); voz.estado = ''; pintarVoz(); };
+    try {
+      if (!blob.size) throw new Error('vacío');
+      voz.ctx = voz.ctx || new (window.AudioContext || window.webkitAudioContext)(); await voz.ctx.resume();
+      const buf = await voz.ctx.decodeAudioData(await blob.arrayBuffer());
+      const src = voz.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = TONO[(m() || {}).especie] || 1.6;
+      const an = voz.ctx.createAnalyser(); an.fftSize = 512; src.connect(an); an.connect(voz.ctx.destination);
+      const datos = new Uint8Array(an.fftSize);
+      if (casa) casa.hablar(() => { an.getByteTimeDomainData(datos); let x = 0; for (let i = 0; i < datos.length; i++) x = Math.max(x, Math.abs(datos[i] - 128)); return Math.min(1, x / 45); });
+      src.onended = fin; src.start();
+    } catch (e) { fin(); ui.toast('No pude repetir tu voz esta vez. Prueba de nuevo hablando un poquito más.', 'aviso', 4500); }
+  }
+  /** Mantener presionado = hablar; un toque corto = empieza, y otro toque termina. */
+  function prepararHablale(el) {
+    const b = el.querySelector('#hablale'); if (!b) return;
+    pintarVoz();
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (voz.estado === 'escuchando' && voz.alternar) { terminarVoz(); return; }
+      if (voz.estado) return;
+      voz.inicio = Date.now(); voz.alternar = false; try { b.setPointerCapture(e.pointerId); } catch (x) { }
+      empezarVoz();
+    });
+    const soltar = () => {
+      if (!voz.inicio) return; const corto = Date.now() - voz.inicio < 350; voz.inicio = 0;
+      if (corto && (voz.estado === 'pidiendo' || voz.estado === 'escuchando')) { voz.alternar = true; pintarVoz(); return; }
+      terminarVoz();
+    };
+    b.addEventListener('pointerup', soltar); b.addEventListener('pointercancel', soltar);
+    b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); if (voz.estado === 'escuchando') terminarVoz(); else if (!voz.estado) { voz.alternar = true; empezarVoz(); } } });
+  }
+  /** Si sales de la pantalla mientras graba, se apaga el micrófono y no se repite nada. */
+  window.addEventListener('hashchange', () => { if (voz.estado === 'escuchando' || voz.estado === 'pidiendo') { clearTimeout(voz.t); voz.soltar = true; if (voz.rec) { voz.rec.onstop = null; try { voz.rec.stop(); } catch (e) { } voz.rec = null; } apagarMicro(); voz.partes = []; voz.estado = ''; if (casa) casa.escuchar(false); } });
   function casita3d(el) {
     const caja = el.querySelector('#casita'); const p = m(); if (!caja || !p || !R.casa3d || !R.casa3d.puede()) return;
     R.casa3d.cargar().then(() => {
@@ -206,6 +279,7 @@
         alReaccion: t => { decir(t); if (t === 'carino') MS.cambiar({ carino: 2 }); }
       });
       if (!c) return;
+      casa = c;
       caja.classList.add('con-3d');
       if (est.hacer) { c.hacer(est.hacer); decir(est.hacer); est.hacer = null; }
     }).catch(() => { /* sin 3D: se queda el dibujo */ });
@@ -232,6 +306,8 @@
               <p class="casita-ayuda">Tócala en la cabeza, la barriga o la nariz · arrastra para girarla</p>
             </div>
             <div class="casita-cuartos" role="tablist" aria-label="Habitaciones de la casita">${Object.entries(CUARTOS).map(([k, c]) => `<button type="button" role="tab" class="casita-cuarto ${est.cuarto === k ? 'activo' : ''}" aria-selected="${est.cuarto === k}" data-acc="cuarto" data-v="${k}">${esc(c.n)}</button>`).join('')}</div>
+            <button type="button" class="hablale" id="hablale" aria-describedby="hablale-ayuda">${ic('microfono')}<span>Mantén presionado para hablarle</span></button>
+            <p class="nota" id="hablale-ayuda" style="margin-top:-6px;text-align:center">Te repite con vocecita. Tu voz no se guarda ni sale del aparato.</p>
             <div class="casita-acciones">${CUARTOS[est.cuarto].cuidados.map(k => { const c = CUIDADOS[k]; return `<button type="button" class="casita-accion" data-acc="cuidar" data-v="${k}"><b>${esc(c.n)}</b><span>${c.costo ? c.costo + ' puntos' : 'Gratis'}</span></button>`; }).join('')}</div>
             <div class="alerta info">${ic('corazon')}<span>${mensaje}</span></div>
           </section>
@@ -269,7 +345,7 @@
       est.anim = '';
     },
     despues(el) {
-      casita3d(el);
+      casita3d(el); prepararHablale(el);
       const f = el.querySelector('#form-adoptar');
       if (f) f.addEventListener('submit', e => {
         e.preventDefault(); const nombre = el.querySelector('#nombre-mascota').value.trim(); if (!nombre) return;

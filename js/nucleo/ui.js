@@ -10,6 +10,7 @@
 
   /* ---------- Íconos (trazo fino, 24×24) ---------- */
   const P = {
+    microfono: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
     home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
     agenda: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
     tareas: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.3 1.3L7.2 5"/><path d="m3.5 12 1.3 1.3L7.2 11"/><path d="m3.5 18 1.3 1.3L7.2 17"/>',
